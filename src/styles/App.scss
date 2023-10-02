@@ -3,9 +3,29 @@
 @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap");
 
 @import "../styles/variables.scss";
-iframe {
-  pointer-events: none;
-}
+// iframe {
+//   pointer-events: none;
+// }
+// @media screen and (max-width: 700px) {
+//   .home-main {
+//     // background-color: aqua;
+//     display: flex;
+   
+//     width: 100%;
+  
+//     &-left {
+//       width: 55%;
+//       display: flex;
+//       background-color: #f3f3f3;
+//       padding: 0.3rem;
+//       flex-direction: column;
+//     }
+//     &-right {
+//       width: 45%;
+//     }
+//   }
+// }
+
 * {
   margin: 0;
   padding: 0;
@@ -1060,7 +1080,7 @@ b {
   width: 100%;
 
   &-left {
-    width: 25%;
+    width: 30%;
     display: flex;
     background-color: #f3f3f3;
     padding: 0.3rem;
@@ -1395,3 +1415,4 @@ tr {
   background-color: #5c47b0;
   color: white;
 }
+
