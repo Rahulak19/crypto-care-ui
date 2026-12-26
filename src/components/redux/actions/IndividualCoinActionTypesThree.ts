@@ -12,8 +12,10 @@ export interface AllCoinsDetailsThree {
     data: any;
   };
 }
+
 export interface AllCoinsDetailsFailThree {
   type: typeof ALL_COINS_DETAILS_FAIL_THREE;
+  payload?: string;
 }
 
 export type IndividualCoinActionTypesThree =

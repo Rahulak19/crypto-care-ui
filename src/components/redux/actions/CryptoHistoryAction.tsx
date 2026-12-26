@@ -5,31 +5,19 @@ import {
   CryptoDetailsActionTypes,
 } from "./CryptoHistoryActionTypes";
 import { Dispatch } from "redux";
-import axios from "../API";
+import { fetchCoinHistory } from "../../../lib/crypto";
 
 export const GetCryptoHistory =
   (coinId: any, timeperiod: any) =>
   async (dispatch: Dispatch<CryptoDetailsActionTypes>) => {
+    dispatch({ type: ALL_COINS_HISTORY_LOADING });
     try {
-      dispatch({
-        type: ALL_COINS_HISTORY_LOADING,
-      });
-      const response = await axios.get(
-     //   `https://api.coinranking.com/v2/coin/${coinId}/history?timeperiod=${timeperiod}`,
-        `https://api.coinranking.com/v2/coin/${coinId}/history`,
-        {
-          headers: {
-            "x-access-token": "coinranking119dadda6eaa56d629e339fa5afa4f3982ee9d7c40e79b39",
-          },
-        }
-      );
-      dispatch({
-        type: ALL_COINS_HISTORY,
-        payload: response.data,
-      });
-    } catch (e) {
+      const payload = await fetchCoinHistory(coinId, timeperiod);
+      dispatch({ type: ALL_COINS_HISTORY, payload });
+    } catch (error: any) {
       dispatch({
         type: ALL_COINS_HISTORY_FAIL,
+        payload: error?.message || "Failed to load price history.",
       });
     }
   };

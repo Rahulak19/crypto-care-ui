@@ -1,92 +1,88 @@
-// import axios from "axios";
-import axios from "../redux/API";
+import { backendRequest } from "../../lib/backend";
+import { clearStoredToken } from "../../lib/token";
 
-export const createAccount = (
+/**
+ * Authentication is optional in Crypto-Care. When the backend is reachable these
+ * functions talk to it; when it isn't, callers get a clear, human-readable error
+ * and can still continue to the dashboard as a guest.
+ */
+
+export const createAccount = async (
   name: string,
   email: string,
   password: string,
   confirm_password: string,
   mobile_number: string
 ) => {
-  return new Promise(async (resolve, reject) => {
-    await axios
-      .post("/user", {
-        name: name,
-        password: password,
-        email: email,
-        confirm_password: confirm_password,
-        mobile_number: mobile_number,
-      })
-      .then((data) => resolve(data))
-      .catch((err: any) => {
-        reject(err);
-      });
+  return backendRequest("/user", {
+    method: "POST",
+    body: {
+      name,
+      email,
+      password,
+      confirm_password,
+      mobile_number,
+    },
+    timeout: 6000,
   });
 };
 
-export const authenticate = (username: string, password: string) => {
-  return new Promise(async (resolve, reject) => {
-    let errorFlag = false;
-    await axios
-      .post("user/signIn", {
-        username: username,
-        password: password,
-      })
-      // .then((data) => resolve(data.data))
-      .catch((err: any) => {
-        errorFlag = true;
-        reject(err);
-      });
+export const authenticate = async (username: string, password: string) => {
+  const data = await backendRequest("/user/signIn", {
+    method: "POST",
+    body: { username, password },
+    timeout: 6000,
+  });
 
-    if (!errorFlag) {
-      await axios
-        .get("user/userInfo")
-        .then((resp) => {
-          resolve(resp.data);
-        })
-        .catch((err) => {
-          errorFlag = true;
-          reject(err);
-        });
-    }
+  const token = data?.token ?? data?.data?.token ?? data?.access_token;
+  if (!token) {
+    throw new Error(data?.message || "Login succeeded but no token was returned.");
+  }
+
+  let userInfo: any = null;
+  try {
+    userInfo = await backendRequest("/user/userInfo", { token, timeout: 4000 });
+  } catch {
+    // Some backends return the profile together with the login response.
+    userInfo = data?.data ?? null;
+  }
+
+  return {
+    ...(userInfo && typeof userInfo === "object" ? userInfo : {}),
+    token,
+  };
+};
+
+export const logout = async () => {
+  try {
+    await backendRequest("/user/signOut", { method: "POST", timeout: 1500 });
+  } catch {
+    /* logging out locally must always succeed */
+  }
+  clearStoredToken();
+  if (typeof window !== "undefined") {
+    window.location.replace("/login");
+  }
+};
+
+export const addSubscribe = async (planId: any) => {
+  return backendRequest("/subscription/subscribe", {
+    method: "POST",
+    body: { plan_id: planId },
+    timeout: 6000,
   });
 };
 
-export const logout = () => {
-  return new Promise(async (resolve, reject) => {
-    await axios
-      .post("user/signOut")
-      .then((resp) => {
-        localStorage.clear();
-        window.location.replace("/");
-        resolve(resp);
-      })
-      .catch((err) => reject(err));
+export const addWatchlist = async (coinId: any) => {
+  return backendRequest("/watchlist/add", {
+    method: "POST",
+    body: { coin_uuid: coinId },
   });
 };
 
-export const addSubscribe = (planId: any) => {
-  return new Promise(async (resolve, reject) => {
-    await axios
-      .post("subscription/subscribe", { plan_id: planId })
-      .then((data) => resolve(data))
-      .catch((err) => reject(err));
-  });
-};
-
-export const addWatchlist = (coinId: any) => {
-  return new Promise(async (resolve, reject) => {
-    await axios
-      .post("watchlist/add", { coin_uuid: coinId })
-      .then((data) => resolve(data))
-      .catch((err) => reject(err));
-  });
-};
-export const removeWatchlist = (coinId: any) => {
-  return new Promise(async (resolve, reject) => {
-    await axios
-      .post("watchlist/remove", { coin_uuid: coinId })
-      .then((data) => resolve(data))
-      .catch((err) => reject(err));
+export const removeWatchlist = async (coinId: any) => {
+  return backendRequest("/watchlist/remove", {
+    method: "POST",
+    body: { coin_uuid: coinId },
   });
 };

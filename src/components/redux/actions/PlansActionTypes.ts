@@ -12,8 +12,10 @@ export interface AllPlans {
     data: any;
   };
 }
+
 export interface AllPlansFail {
   type: typeof ALL_PLANS_FAIL;
+  payload?: string;
 }
 
 export type PlansActionTypes = AllPlans | AllPlansLoading | AllPlansFail;

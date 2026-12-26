@@ -1,170 +1,225 @@
-import React, { useState, useEffect } from "react";
-import millify from "millify";
-import { Link } from "react-router-dom";
-import { Card, Row, Col, Input } from "antd";
-import { useDispatch, useSelector } from "react-redux";
-import { GetAllCoins } from "../../redux/actions/CoinAction";
-import { Collapse } from 'antd';
-const { Panel } = Collapse;
+"use client";
 
-const CryptoCurrencies = ({ coinUuid,setCoinUuid,simplified, setRegion, region }) => {
-  const count = simplified ? 8 : 50;
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import { Input, Select } from "antd";
+import {
+  SearchOutlined,
+  StockOutlined,
+  RiseOutlined,
+  FallOutlined,
+  StarFilled,
+  StarOutlined,
+} from "@ant-design/icons";
+import PageHeader from "../common/PageHeader";
+import { CardsSkeleton, EmptyState, ErrorState } from "../common/States";
+import { useMarketData } from "../../../lib/useCoins";
+import { toggleWatchlist, useWatchlist } from "../../../lib/watchlist";
+import {
+  formatCompactUsd,
+  formatPercent,
+  formatPrice,
+  isPositiveChange,
+} from "../../../lib/format";
 
-  const dispatch = useDispatch();
-  const coinState = useSelector((state) => state.coins);
+const PAGE_SIZE = 24;
 
-  useEffect(() => {
-    Promise.all([dispatch(GetAllCoins())]);
-  }, [coinUuid,setCoinUuid]);
-  const [cryptos, setCryptos] = useState();
-  const [searchTerm, setSearchTerm] = useState("");
+const SORT_OPTIONS = [
+  { value: "marketCap", label: "Market cap" },
+  { value: "price", label: "Price" },
+  { value: "change", label: "24h change" },
+  { value: "name", label: "Name (A–Z)" },
+];
 
-  useEffect(() => {
-    setCryptos(coinState?.data?.data?.coins);
-
-    const filteredData = coinState?.data?.data?.coins.filter((item) =>
-      item.name.toLowerCase().includes(searchTerm)
-    );
-
-    setCryptos(filteredData);
-  }, [coinState, searchTerm]);
-  let activeCoin=()=>{
-    
-  }
-
-  return (
-    <>
-     {coinState && coinState.available && (
-   <>
-    <div  className="crypto-card-container crypto-row">
-             {cryptos?.map((currency, index) => {
-              if (index < 10) {
-                return (
-  //                 <Collapse
-  //   bordered={false}
-  //   destroyInactivePanel={true}
-  //    defaultActiveKey={['1']}
-    
-  //   className="site-collapse-custom-collapse"
-  // >
-  //    <Panel showArrow={false} header={
-      <Col
-      span={24}
-        className="crypto-card "
-        // key={currency.uuid}
-      >
-        {/* <Link to={`/crypto/${currency.uuid}`}> */}
-          <div className={`coin-watch-card ${index+1===1?"active-dev":""}`} id={index+1}
-          onClick={()=>{
-            setCoinUuid(currency?.uuid);
-            console.log(coinUuid);
-            console.log(currency.symbol)
-            let borderColor=document.getElementsByClassName("coin-watch-card");
-           for (var i = 0; i < borderColor.length; i++) {
-            borderColor[i].addEventListener("click", function() {
-            var currentMaiDiv = document.getElementsByClassName("active-dev");
-           // var currentCoinDiv = document.getElementsByClassName("coin-market-main");
-            // if (currentMaiDIv.length > 0) { 
-            //   currentMaiDIv[0].className = currentMaiDIv[0].className.replace(" active", "");
-            // }
-            currentMaiDiv[0].className = currentMaiDiv[0].className.replaceAll(" active-dev", "");
-            // currentCoinDiv[i].setAttribute("hidden",true);
-            // currentCoinDiv[i].removeAttribute("hidden");
-            //className = currentCoinDiv[0].className.replaceAll(" coin-market-main", "");
-            this.className += " active-dev";            
-            });
-          }
-         
-          }}
-          >
-            <div className="coin-view-div">
-            <div className="coin-details">
-            {/* {`${currency.rank}`} */}
-            <img
-                className="crypto-image"
-                src={currency.iconUrl}
-              />
-              <div className="coin-name">
-              {`${currency.name}`}
-              <span className="coin-symbol">{`${currency.symbol}`}</span>
-              </div>
-              </div>
-             <div className={(currency.change.includes("-")?"live-price-down":"live-price-up")}>{currency.change.includes("-")?currency.change:`+${currency.change}`}%</div>
-             </div>
-             <div className="coin-market-main">
-              <div className="coin-market-main-price">Price<p style={{color:"black"}} className="cap-price-clr">{millify(currency.price)}</p></div>
-              <div className="coin-market-main-price">Market Cap<p className="cap-price-clr">{millify(currency.marketCap)}</p></div>
-             </div> 
-
-            {/* <p>Price: {millify(currency.price)}</p>
-            <p>Market Cap: {millify(currency.marketCap)}</p>
-            <p>Daily Change: {millify(currency.change)}</p> */}
-          </div>
-        {/* </Link> */}
-      </Col>
-    //  } key={index+1} className="site-collapse-custom-panel crypto-col">
-    //   <p>      
-    //   <p>Market Cap: {millify(currency.marketCap)}</p>
-    //         <p>Daily Change: {millify(currency.change)}</p>  
-    //               </p>
-    //               </Panel>
-                
-    //               </Collapse>
-                );
-              }
-            })}
-          </div>
-
-   </>
-    )}
-    </>
-  );
+const toNum = (value) => {
+  const n = parseFloat(value);
+  return Number.isFinite(n) ? n : 0;
 };
 
-// {coinState && coinState.available && (
-//   <>
-//     {!simplified && (
-//       <div className="search-crypto">
-//         <Input
-//           placeholder="Search Cryptocurrency"
-//           onChange={(e) => setSearchTerm(e.target.value.toLowerCase())}
-//         />
-//       </div>
-//     )}
+const CryptoCurrencies = () => {
+  const { coins, loading, error, available, retry } = useMarketData();
+  const watchlist = useWatchlist();
+  const [query, setQuery] = useState("");
+  const [sortBy, setSortBy] = useState("marketCap");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
-//     <Row gutter={[32, 32]} className="crypto-card-container">
-//       {cryptos?.map((currency, index) => {
-//         if (index < count) {
-//           return (
-//             <Col
-//               xs={24}
-//               sm={12}
-//               lg={6}
-//               className="crypto-card"
-//               key={currency.uuid}
-//             >
-//               <Link to={`/crypto/${currency.uuid}`}>
-//                 <Card
-//                   title={`${currency.rank}. ${currency.name}`}
-//                   extra={
-//                     <img
-//                       className="crypto-image"
-//                       src={currency.iconUrl}
-//                     />
-//                   }
-//                   hoverable
-//                 >
-//                   <p>Price: {millify(currency.price)}</p>
-//                   <p>Market Cap: {millify(currency.marketCap)}</p>
-//                   <p>Daily Change: {millify(currency.change)}</p>
-//                 </Card>
-//               </Link>
-//             </Col>
-//           );
-//         }
-//       })}
-//     </Row>
-//   </>
-// )}
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = q
+      ? coins.filter(
+          (c) => c.name?.toLowerCase().includes(q) || c.symbol?.toLowerCase().includes(q)
+        )
+      : coins.slice();
+
+    list.sort((a, b) => {
+      if (sortBy === "price") return toNum(b.price) - toNum(a.price);
+      if (sortBy === "change") return toNum(b.change) - toNum(a.change);
+      if (sortBy === "name") return (a.name || "").localeCompare(b.name || "");
+      return (a.rank ?? Number.MAX_SAFE_INTEGER) - (b.rank ?? Number.MAX_SAFE_INTEGER);
+    });
+    return list;
+  }, [coins, query, sortBy]);
+
+  const visible = filtered.slice(0, visibleCount);
+
+  return (
+    <div className="page-container">
+      <PageHeader
+        icon={<StockOutlined />}
+        title="Cryptocurrency Markets"
+        subtitle="Live prices and market caps for the top 100 coins, refreshed every minute."
+      />
+
+      {loading && !available ? (
+        <CardsSkeleton count={8} />
+      ) : error && !available ? (
+        <ErrorState title="Market data unavailable" message={error} onRetry={retry} />
+      ) : (
+        <>
+          <div className="toolbar">
+            <Input
+              className="toolbar__search"
+              size="large"
+              allowClear
+              prefix={<SearchOutlined />}
+              placeholder="Search by name or symbol"
+              aria-label="Search cryptocurrencies"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setVisibleCount(PAGE_SIZE);
+              }}
+            />
+            <div className="toolbar__group">
+              <span className="toolbar__label" aria-hidden="true">
+                Sort by
+              </span>
+              <Select
+                size="large"
+                value={sortBy}
+                onChange={setSortBy}
+                options={SORT_OPTIONS}
+                aria-label="Sort cryptocurrencies"
+                style={{ minWidth: 170 }}
+                popupClassName="dark-dropdown"
+              />
+            </div>
+          </div>
+
+          <p className="toolbar__count" aria-live="polite">
+            Showing {visible.length} of {filtered.length} coins
+          </p>
+
+          {visible.length === 0 ? (
+            <EmptyState
+              icon={<SearchOutlined />}
+              title="No coins match your search"
+              message="Try a different name or symbol."
+              action={
+                <button type="button" className="btn-secondary" onClick={() => setQuery("")}>
+                  Clear search
+                </button>
+              }
+            />
+          ) : (
+            <>
+              <div className="market-grid">
+                {visible.map((coin) => {
+                  const up = isPositiveChange(coin.change);
+                  const saved = watchlist.includes(coin.uuid);
+                  return (
+                    <article className="market-card" key={coin.uuid}>
+                      <Link
+                        href={`/crypto/${encodeURIComponent(coin.uuid)}`}
+                        className="market-card__link"
+                        aria-label={`View ${coin.name} details`}
+                      >
+                        <div className="market-card__top">
+                          <img
+                            className="market-card__icon"
+                            src={coin.iconUrl}
+                            alt=""
+                            width={40}
+                            height={40}
+                            loading="lazy"
+                            decoding="async"
+                            onError={(event) => {
+                              event.currentTarget.style.visibility = "hidden";
+                            }}
+                          />
+                          <div className="market-card__identity">
+                            <span className="market-card__name">{coin.name}</span>
+                            <span className="market-card__symbol">
+                              {coin.symbol}
+                              {coin.rank ? ` · #${coin.rank}` : ""}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="market-card__price-row">
+                          <span className="market-card__price">{formatPrice(coin.price)}</span>
+                          <span
+                            className={`change-pill ${
+                              up ? "change-pill--up" : "change-pill--down"
+                            }`}
+                          >
+                            {up ? <RiseOutlined /> : <FallOutlined />}
+                            {formatPercent(coin.change)}
+                          </span>
+                        </div>
+
+                        <div className="market-card__meta">
+                          <div>
+                            <span className="market-card__meta-label">Market cap</span>
+                            <span className="market-card__meta-value">
+                              {formatCompactUsd(coin.marketCap)}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="market-card__meta-label">24h volume</span>
+                            <span className="market-card__meta-value">
+                              {formatCompactUsd(coin["24hVolume"])}
+                            </span>
+                          </div>
+                        </div>
+                      </Link>
+
+                      <button
+                        type="button"
+                        className={`market-card__star ${saved ? "market-card__star--active" : ""}`}
+                        onClick={() => toggleWatchlist(coin.uuid)}
+                        aria-pressed={saved}
+                        aria-label={
+                          saved
+                            ? `Remove ${coin.name} from watchlist`
+                            : `Add ${coin.name} to watchlist`
+                        }
+                        title={saved ? "Remove from watchlist" : "Add to watchlist"}
+                      >
+                        {saved ? <StarFilled /> : <StarOutlined />}
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {visibleCount < filtered.length ? (
+                <div className="load-more">
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+                  >
+                    Show more coins ({filtered.length - visibleCount} remaining)
+                  </button>
+                </div>
+              ) : null}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+};
 
 export default CryptoCurrencies;

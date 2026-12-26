@@ -1,0 +1,483 @@
+/* ============================================================
+   ANT DESIGN — DARK THEME OVERRIDES
+   ============================================================ */
+
+/* ---------- Inputs & Selects ---------- */
+
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-select:not(.ant-select-customize-input) .ant-select-selector {
+  background: var(--bg-tertiary) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text-primary) !important;
+  border-radius: 10px !important;
+}
+
+.ant-input {
+  min-height: 40px;
+  padding: 8px 12px;
+  font-size: 0.9rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ant-input-affix-wrapper {
+  padding: 8px 12px;
+  font-size: 0.9rem;
+}
+
+.ant-input-affix-wrapper > input.ant-input {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0;
+  min-height: 0;
+}
+
+.ant-input-lg,
+.ant-input-affix-wrapper-lg {
+  min-height: 44px;
+  padding: 10px 14px;
+  font-size: 0.92rem;
+}
+
+.ant-input::placeholder,
+.ant-input-affix-wrapper input::placeholder {
+  color: var(--text-muted) !important;
+}
+
+.ant-input:hover,
+.ant-input-affix-wrapper:hover,
+.ant-select:not(.ant-select-disabled):hover .ant-select-selector {
+  border-color: rgba(108, 99, 255, 0.5) !important;
+}
+
+.ant-input:focus,
+.ant-input-focused,
+.ant-input-affix-wrapper:focus,
+.ant-input-affix-wrapper-focused,
+.ant-select-focused:not(.ant-select-disabled) .ant-select-selector {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.18) !important;
+}
+
+.ant-input-clear-icon {
+  color: var(--text-muted) !important;
+}
+
+.ant-input-prefix {
+  margin-right: 8px;
+  color: var(--text-secondary);
+}
+
+.ant-select {
+  font-size: 0.9rem;
+}
+
+.ant-select-single:not(.ant-select-customize-input) .ant-select-selector {
+  padding: 0 12px;
+}
+
+.ant-select-single.ant-select-lg:not(.ant-select-customize-input) .ant-select-selector {
+  height: 44px;
+  padding: 0 14px;
+}
+
+.ant-select-single .ant-select-selector .ant-select-selection-item,
+.ant-select-single .ant-select-selector .ant-select-selection-placeholder {
+  line-height: 38px;
+  font-weight: 500;
+}
+
+.ant-select-single.ant-select-lg .ant-select-selector .ant-select-selection-item,
+.ant-select-single.ant-select-lg .ant-select-selector .ant-select-selection-placeholder {
+  line-height: 42px;
+}
+
+.ant-select-selection-placeholder {
+  color: var(--text-muted) !important;
+  font-weight: 400;
+}
+
+.ant-select-arrow,
+.ant-select-clear {
+  color: var(--text-secondary) !important;
+}
+
+.ant-select-clear {
+  background: var(--bg-tertiary) !important;
+}
+
+.ant-select:not(.ant-select-customize-input) .ant-select-selector {
+  background: var(--bg-tertiary) !important;
+}
+
+.ant-select-dropdown {
+  padding: 6px !important;
+  background: var(--bg-elevated) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--shadow) !important;
+}
+
+.ant-select-item {
+  min-height: 36px;
+  padding: 8px 10px !important;
+  border-radius: 8px !important;
+  color: var(--text-secondary) !important;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.ant-select-item-option-active:not(.ant-select-item-option-disabled) {
+  background: rgba(108, 99, 255, 0.14) !important;
+  color: #fff !important;
+}
+
+.ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  background: rgba(108, 99, 255, 0.22) !important;
+  color: #fff !important;
+  font-weight: 600;
+}
+
+.ant-select-item-option-state {
+  color: var(--accent-hover) !important;
+}
+
+/* ---------- Buttons ---------- */
+
+.ant-btn {
+  border-radius: 10px !important;
+  font-family: inherit !important;
+  font-weight: 600 !important;
+}
+
+.ant-btn-default {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: var(--border) !important;
+  color: var(--text-primary) !important;
+}
+
+.ant-btn-default:hover,
+.ant-btn-default:focus {
+  background: rgba(108, 99, 255, 0.12) !important;
+  border-color: rgba(108, 99, 255, 0.55) !important;
+  color: #fff !important;
+}
+
+.ant-btn-primary {
+  background: var(--gradient-accent) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+  box-shadow: 0 6px 18px rgba(108, 99, 255, 0.28) !important;
+}
+
+.ant-btn-primary:hover,
+.ant-btn-primary:focus {
+  color: #fff !important;
+  filter: brightness(1.07);
+  box-shadow: 0 10px 24px rgba(108, 99, 255, 0.4) !important;
+}
+
+.ant-btn-link {
+  color: var(--accent-hover) !important;
+}
+
+/* ---------- Checkbox & Form ---------- */
+
+.ant-checkbox-inner {
+  background: var(--bg-tertiary) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  border-radius: 5px !important;
+}
+
+.ant-checkbox-checked .ant-checkbox-inner {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+}
+
+.ant-checkbox-wrapper {
+  color: var(--text-secondary) !important;
+  font-size: 0.86rem;
+}
+
+.ant-checkbox-wrapper:hover .ant-checkbox-inner {
+  border-color: var(--accent) !important;
+}
+
+.ant-form-item {
+  margin-bottom: 16px;
+}
+
+.ant-form-item-label {
+  padding-bottom: 4px !important;
+}
+
+.ant-form-item-label > label {
+  color: var(--text-secondary) !important;
+  font-size: 0.8rem !important;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.ant-form-item-label > label.ant-form-item-required:not(.ant-form-item-label > label.ant-form-item-required-mark-optional)::before {
+  display: none !important;
+}
+
+.ant-form-item-explain,
+.ant-form-item-explain-error {
+  padding-top: 4px;
+  font-size: 0.78rem;
+}
+
+.ant-form-item-control-input-content {
+  text-align: left;
+}
+
+/* ---------- Alerts ---------- */
+
+.ant-alert {
+  border-radius: 12px !important;
+}
+
+.ant-alert-warning {
+  background: rgba(255, 159, 67, 0.1) !important;
+  border: 1px solid rgba(255, 159, 67, 0.32) !important;
+}
+
+.ant-alert-warning .ant-alert-message {
+  color: #ffe1c2 !important;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.ant-alert-warning .ant-alert-icon {
+  color: var(--accent-orange) !important;
+}
+
+.ant-alert-close-icon .anticon {
+  color: var(--text-secondary);
+}
+
+/* ---------- Modal ---------- */
+
+.ant-modal {
+  max-width: calc(100vw - 24px);
+}
+
+.ant-modal-mask {
+  background: rgba(5, 6, 10, 0.72) !important;
+  backdrop-filter: blur(4px);
+}
+
+.ant-modal-content {
+  background: #11141d !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--shadow-lg) !important;
+}
+
+.ant-modal-header {
+  padding: 18px 22px 12px !important;
+  background: transparent !important;
+  border-bottom: 1px solid var(--border) !important;
+  border-radius: 18px 18px 0 0 !important;
+}
+
+.ant-modal-title {
+  color: var(--text-primary) !important;
+  font-family: var(--font-display);
+  font-size: 1.05rem !important;
+  font-weight: 700;
+}
+
+.ant-modal-body {
+  padding: 18px 22px !important;
+  color: var(--text-secondary) !important;
+}
+
+.ant-modal-footer {
+  padding: 12px 22px 18px !important;
+  border-top: 1px solid var(--border) !important;
+}
+
+.ant-modal-close {
+  top: 16px !important;
+  inset-inline-end: 16px !important;
+  color: var(--text-secondary) !important;
+}
+
+.ant-modal-close:hover {
+  color: #fff !important;
+}
+
+.ant-modal-confirm .ant-modal-confirm-body .ant-modal-confirm-title {
+  color: var(--text-primary) !important;
+}
+
+/* ---------- Dropdown ---------- */
+
+.ant-dropdown-menu {
+  padding: 6px !important;
+  background: var(--bg-elevated) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--shadow) !important;
+}
+
+.ant-dropdown-menu-item {
+  min-height: 38px;
+  padding: 8px 12px !important;
+  border-radius: 8px !important;
+  color: var(--text-secondary) !important;
+}
+
+.ant-dropdown-menu-item:hover {
+  background: rgba(108, 99, 255, 0.14) !important;
+  color: #fff !important;
+}
+
+/* ---------- Table & Pagination ---------- */
+
+.ant-table {
+  background: transparent !important;
+  color: var(--text-primary) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.ant-table-container {
+  border: none !important;
+}
+
+.ant-table-thead > tr > th {
+  padding: 12px 14px !important;
+  background: rgba(255, 255, 255, 0.035) !important;
+  border-bottom: 1px solid var(--border) !important;
+  color: var(--text-secondary) !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ant-table-thead > tr > th::before {
+  display: none !important;
+}
+
+.ant-table-thead > tr > th.ant-table-column-has-sorters:hover {
+  background: rgba(108, 99, 255, 0.1) !important;
+}
+
+.ant-table-column-sorter {
+  color: var(--text-muted) !important;
+}
+
+.ant-table-column-sorter-up.active,
+.ant-table-column-sorter-down.active {
+  color: var(--accent-hover) !important;
+}
+
+.ant-table-tbody > tr > td {
+  padding: 12px 14px !important;
+  background: transparent !important;
+  border-bottom: 1px solid var(--border) !important;
+  color: var(--text-primary) !important;
+  font-size: 0.86rem;
+}
+
+.ant-table-tbody > tr.ant-table-row:hover > td,
+.ant-table-tbody > tr > td.ant-table-cell-row-hover {
+  background: rgba(108, 99, 255, 0.07) !important;
+}
+
+.ant-table-tbody > tr.ant-table-placeholder:hover > td {
+  background: transparent !important;
+}
+
+.ant-table-tbody > tr.ant-table-placeholder > td {
+  border-bottom: none !important;
+}
+
+.ant-table-cell-scrollbar {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.ant-table-thead > tr > th.ant-table-cell-scrollbar {
+  background: transparent !important;
+}
+
+.ant-spin-dot-item {
+  background-color: var(--accent-hover) !important;
+}
+
+.ant-table-wrapper .ant-spin-nested-loading > div > .ant-spin {
+  max-height: none;
+}
+
+.ant-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 16px 0 0 !important;
+}
+
+.ant-pagination-total-text {
+  margin-right: auto;
+  color: var(--text-secondary) !important;
+  font-size: 0.8rem;
+}
+
+.ant-pagination-item,
+.ant-pagination-prev,
+.ant-pagination-next {
+  min-width: 34px;
+  height: 34px;
+  line-height: 32px;
+  background: transparent !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 9px !important;
+}
+
+.ant-pagination-item a {
+  color: var(--text-secondary) !important;
+}
+
+.ant-pagination-item:hover a,
+.ant-pagination-item-active a {
+  color: #fff !important;
+}
+
+.ant-pagination-item:hover,
+.ant-pagination-item-active {
+  background: rgba(108, 99, 255, 0.18) !important;
+  border-color: rgba(108, 99, 255, 0.6) !important;
+}
+
+.ant-pagination-prev .ant-pagination-item-link,
+.ant-pagination-next .ant-pagination-item-link {
+  background: transparent !important;
+  border: none !important;
+  color: var(--text-secondary) !important;
+}
+
+.ant-pagination-disabled .ant-pagination-item-link {
+  color: var(--text-muted) !important;
+  opacity: 0.5;
+}
+
+/* ---------- Misc ---------- */
+
+.ant-tag {
+  border-radius: 6px !important;
+}
+
+.ant-avatar {
+  background: var(--accent) !important;
+}
+
+.ant-empty-description {
+  color: var(--text-secondary) !important;
+}

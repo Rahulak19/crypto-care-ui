@@ -1,239 +1,219 @@
-import { Card, Row, Col, Input } from "antd";
-import { useEffect, useState } from "react";
-import { Select } from "antd";
-import { useDispatch, useSelector } from "react-redux";
-import { GetAllFilters } from "../../redux/actions/SearchFilterAction";
+"use client";
+
+import React, { useMemo, useRef, useState } from "react";
+import { Input, Select } from "antd";
 import {
   CaretRightOutlined,
+  FilterOutlined,
   PlusCircleOutlined,
-  PlusOutlined,
 } from "@ant-design/icons";
+import PageHeader from "../common/PageHeader";
+import { CardsSkeleton, ErrorState } from "../common/States";
 import Screener from "./Screener";
+import ScreenerFilter from "./ScreenerFilter";
+import {
+  CATEGORY_OPTIONS,
+  OPERATOR_OPTIONS,
+  applyFilters,
+  filtersSignature,
+  parseFilterValue,
+} from "./filterUtils";
+import { useMarketData } from "../../../lib/useCoins";
+
+let filterSequence = 0;
+const nextFilterId = () => {
+  filterSequence += 1;
+  return `filter-${Date.now()}-${filterSequence}`;
+};
 
 const ScreenerForm = () => {
-  const [category, setCategory] = useState();
-  const [operator, setOperator] = useState();
-  const [value, setValue] = useState(0);
-  const dispatch = useDispatch();
-  const [requestArray, setRequestArray] = useState([]);
-  const [click, setClick] = useState(false);
+  const { coins, loading, error, available, retry } = useMarketData();
 
-  const searchResultState = useSelector((state) => state.searchResult);
+  const [category, setCategory] = useState("marketCap");
+  const [operator, setOperator] = useState(">");
+  const [value, setValue] = useState("");
+  const [pending, setPending] = useState([]);
+  const [applied, setApplied] = useState([]);
+  const [formError, setFormError] = useState("");
+  const [search, setSearch] = useState("");
+  const resultsRef = useRef(null);
 
-  const onChange = (e) => {
-    setValue(e.target.value);
+  const addFilter = () => {
+    if (!category || !operator) {
+      setFormError("Choose a category and an operator.");
+      return;
+    }
+    const parsed = parseFilterValue(value);
+    if (parsed === null) {
+      setFormError(
+        "Enter a valid number. You can use K, M, B or T suffixes — for example 500B for market cap."
+      );
+      return;
+    }
+    if (category === "rank" && (!Number.isInteger(parsed) || parsed < 1)) {
+      setFormError("Rank must be a whole number of 1 or more.");
+      return;
+    }
+    setPending((items) => [...items, { id: nextFilterId(), category, operator, value: parsed }]);
+    setValue("");
+    setFormError("");
   };
-  useEffect(() => {
-    // console.log("useeffe");
-  }, [requestArray, click]);
 
-  const addFilterData = () => {
-    console.log("clicked");
-    let ogData = {
-      name: category,
-      operator: operator,
-      value: value,
-    };
-
-    setRequestArray([...requestArray, ogData]);
-    setClick(true);
+  const removePending = (id) => setPending((items) => items.filter((item) => item.id !== id));
+  const clearPending = () => {
+    setPending([]);
+    setFormError("");
   };
 
-  const getFilterData = () => {
-    let requestBody = {
-      queries: requestArray,
-    };
-    Promise.all([dispatch(GetAllFilters(requestBody))]);
-    setClick(false);
+  const removeApplied = (id) => {
+    setPending((items) => items.filter((item) => item.id !== id));
+    setApplied((items) => items.filter((item) => item.id !== id));
   };
+
+  const runQuery = () => {
+    setFormError("");
+    setApplied(pending.map((item) => ({ ...item })));
+    window.requestAnimationFrame(() => {
+      resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  };
+
+  const hasUnappliedChanges = useMemo(
+    () => filtersSignature(pending) !== filtersSignature(applied),
+    [pending, applied]
+  );
+
+  const filteredCoins = useMemo(() => {
+    const byFilters = applyFilters(coins, applied);
+    const query = search.trim().toLowerCase();
+    if (!query) return byFilters;
+    return byFilters.filter(
+      (coin) =>
+        coin.name?.toLowerCase().includes(query) || coin.symbol?.toLowerCase().includes(query)
+    );
+  }, [coins, applied, search]);
 
   return (
-    <div className="screenerWrappper">
-      <div className="screenerForm-top">Create a Search Query</div>
-      <div className="screenerWrapper-form">
-        <Col xs={24} sm={24} lg={24}>
-          <Card className="screenerForm-card">
-            <div className="screenerForm-cardLayout">
-              {/* <div className="screenerForm-top">Create a Search Query</div> */}
-              <div className="screenerForm-middle">
-                {/* <div className="screenerForm-query">Query</div> */}
-                <div className="screenerForm-userInput">
-                  <div className="screenerForm-input">
-                    <Select
-                      showSearch
-                      placeholder="Search a Category"
-                      optionFilterProp="children"
-                      onChange={(value) => setCategory(value)}
-                      filterOption={(input, option) =>
-                        (option?.label ?? "").includes(input)
-                      }
-                      filterSort={(optionA, optionB) =>
-                        (optionA?.label ?? "")
-                          .toLowerCase()
-                          .localeCompare((optionB?.label ?? "").toLowerCase())
-                      }
-                      options={[
-                        {
-                          value: "marketCap",
-                          label: "Market Capitalization",
-                        },
-                        {
-                          value: "price",
-                          label: "Price",
-                        },
-                        {
-                          value: "change",
-                          label: "Exchange Rate",
-                        },
-                        {
-                          value: "rank",
-                          label: "Rank",
-                        },
-                      ]}
-                    />
+    <div className="page-container screener-page">
+      <PageHeader
+        icon={<FilterOutlined />}
+        title="Market Screener"
+        subtitle="Build custom queries to filter the top 100 cryptocurrencies by live market data."
+      />
 
-                    <Select
-                      showSearch
-                      placeholder="Search to Select"
-                      optionFilterProp="children"
-                      onChange={(value) => setOperator(value)}
-                      filterOption={(input, option) =>
-                        (option?.label ?? "").includes(input)
-                      }
-                      filterSort={(optionA, optionB) =>
-                        (optionA?.label ?? "")
-                          .toLowerCase()
-                          .localeCompare((optionB?.label ?? "").toLowerCase())
-                      }
-                      options={[
-                        {
-                          value: ">",
-                          label: ">",
-                        },
-                        {
-                          value: "<",
-                          label: "<",
-                        },
-                        {
-                          value: "==",
-                          label: "==",
-                        },
-                        {
-                          value: ">=",
-                          label: ">=",
-                        },
-                        {
-                          value: "<=",
-                          label: "<=",
-                        },
-                      ]}
-                    />
+      <section className="panel screener-builder" aria-label="Build a screener query">
+        <div className="screener-builder__fields">
+          <div className="field">
+            <span className="field__label" id="screener-category-label">
+              Category
+            </span>
+            <Select
+              size="large"
+              value={category}
+              onChange={(val) => {
+                setCategory(val);
+                setFormError("");
+              }}
+              options={CATEGORY_OPTIONS}
+              aria-labelledby="screener-category-label"
+              popupClassName="dark-dropdown"
+            />
+          </div>
 
-                    <Input
-                      placeholder="Enter a Value"
-                      type={"number"}
-                      value={value}
-                      onChange={onChange}
-                    />
-                  </div>
+          <div className="field field--operator">
+            <span className="field__label" id="screener-operator-label">
+              Operator
+            </span>
+            <Select
+              size="large"
+              value={operator}
+              onChange={(val) => {
+                setOperator(val);
+                setFormError("");
+              }}
+              options={OPERATOR_OPTIONS}
+              aria-labelledby="screener-operator-label"
+              popupClassName="dark-dropdown"
+            />
+          </div>
 
-                  <div className="screenerForm-example">
-                    <div className="screenerForm-exampleInput">
-                      <div className="screenerForm-content">
-                        {click && requestArray && requestArray.length >= 1 ? (
-                          <>
-                            <div className="screenerForm-market">
-                              Yours filters
-                            </div>
-                            <div className="screenerForm-desc">
-                              <div>
-                                {requestArray && requestArray.length >= 1 && (
-                                  <>
-                                    {" "}
-                                    {requestArray[0].name}{" "}
-                                    <span>{requestArray[0].operator}</span>{" "}
-                                    {requestArray[0].value} AND{" "}
-                                  </>
-                                )}
-                              </div>
-                              <div>
-                                {requestArray && requestArray.length >= 2 && (
-                                  <>
-                                    {" "}
-                                    {requestArray[1].name}{" "}
-                                    <span>{requestArray[1].operator}</span>{" "}
-                                    {requestArray[1].value} AND{" "}
-                                  </>
-                                )}
-                              </div>
-                              <div>
-                                {requestArray && requestArray.length >= 3 && (
-                                  <>
-                                    {" "}
-                                    {requestArray[2].name}{" "}
-                                    <span>{requestArray[2].operator}</span>{" "}
-                                    {requestArray[2].value}{" "}
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                            {/* <div className="screenerForm-value">
-                              Value in: Rs.Cr.
-                            </div> */}
-                          </>
-                        ) : (
-                          <>
-                            <div className="screenerForm-market">
-                              Custom query
-                            </div>
-                            <div className="screenerForm-desc">
-                              <div>
-                                Market capitalization <span>{"<"}</span> 500 AND
-                              </div>
-                              <div>
-                                Price to earning <span>{"<"}</span> 15 AND
-                              </div>
-                              <div>
-                                Return on capital employed <span>{"<"}</span>{" "}
-                                22%
-                              </div>
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
+          <div className="field field--value">
+            <span className="field__label" id="screener-value-label">
+              Value
+            </span>
+            <Input
+              size="large"
+              value={value}
+              onChange={(event) => {
+                setValue(event.target.value);
+                setFormError("");
+              }}
+              onPressEnter={addFilter}
+              placeholder="e.g. 500B or 0.5"
+              inputMode="decimal"
+              aria-labelledby="screener-value-label"
+            />
+          </div>
+
+          <button type="button" className="btn-secondary screener-builder__add" onClick={addFilter}>
+            <PlusCircleOutlined /> Add filter
+          </button>
+        </div>
+
+        {formError ? (
+          <p className="form-error" role="alert">
+            {formError}
+          </p>
+        ) : null}
+
+        <div className="screener-builder__footer">
+          <div className="screener-builder__preview">
+            {pending.length > 0 ? (
+              <ScreenerFilter
+                filters={pending}
+                onRemove={removePending}
+                onClear={clearPending}
+                label="Query filters"
+              />
+            ) : (
+              <div className="query-example">
+                <span className="query-example__label">Example query</span>
+                <span className="query-example__text">
+                  Market cap <b>&lt;</b> $500B <i>AND</i> Price <b>&gt;</b> $100 <i>AND</i> Rank{" "}
+                  <b>&le;</b> 50
+                </span>
               </div>
-              <div className="screenerForm-bottom">
-                <button
-                  onClick={() => {
-                    addFilterData();
-                  }}
-                  className="screenerForm-button"
-                >
-                  <span className="screenerForm-plusIcon">
-                    <PlusCircleOutlined />
-                  </span>
-                  ADD FILTER
-                </button>
+            )}
+          </div>
 
-                <button
-                  onClick={() => {
-                    getFilterData();
-                  }}
-                  className="screenerForm-button"
-                >
-                  <CaretRightOutlined />
-                  RUN THIS QUERY
-                </button>
-              </div>
-            </div>
-          </Card>
-        </Col>
-      </div>
-      <div className="screenerWrapper-table">
-        <Screener filterData={searchResultState.data} />
+          <div className="screener-builder__actions">
+            {hasUnappliedChanges ? (
+              <span className="screener-builder__dirty" role="status">
+                Unapplied changes
+              </span>
+            ) : null}
+            <button type="button" className="btn-primary screener-builder__run" onClick={runQuery}>
+              <CaretRightOutlined /> Run query
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div ref={resultsRef}>
+        {loading && !available ? (
+          <CardsSkeleton count={4} />
+        ) : error && !available ? (
+          <ErrorState title="Market data unavailable" message={error} onRetry={retry} />
+        ) : (
+          <Screener
+            coins={filteredCoins}
+            loading={loading}
+            filters={applied}
+            onRemoveFilter={removeApplied}
+            search={search}
+            onSearchChange={setSearch}
+          />
+        )}
       </div>
     </div>
   );

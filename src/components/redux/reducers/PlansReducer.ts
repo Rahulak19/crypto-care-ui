@@ -5,28 +5,41 @@ import {
   PlansActionTypes,
 } from "../actions/PlansActionTypes";
 
-interface PlansDefaultStateI {
+export interface PlansState {
   available: boolean;
+  loading: boolean;
+  error: string | null;
   data?: any;
 }
-const PlansDefaultState: PlansDefaultStateI = {
+
+export const initialPlansState: PlansState = {
   available: false,
+  loading: false,
+  error: null,
 };
 
 const PlansReducer = (
-  state: PlansDefaultStateI = PlansDefaultState,
+  state: PlansState = initialPlansState,
   action: PlansActionTypes
-) => {
+): PlansState => {
   switch (action.type) {
+    case ALL_PLANS_LOADING:
+      return { ...state, loading: true, error: null };
     case ALL_PLANS:
       return {
         available: true,
+        loading: false,
+        error: null,
         data: action.payload,
       };
-    default:
+    case ALL_PLANS_FAIL:
       return {
         ...state,
+        loading: false,
+        error: action.payload || "Failed to load subscription plans.",
       };
+    default:
+      return state;
   }
 };
 

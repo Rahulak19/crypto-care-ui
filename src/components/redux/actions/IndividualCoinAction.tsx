@@ -1,94 +1,62 @@
+import { Dispatch } from "redux";
 import {
   IndividualCoinActionTypes,
   ALL_COINS_DETAILS_LOADING,
   ALL_COINS_DETAILS,
   ALL_COINS_DETAILS_FAIL,
 } from "./IndividualCoinActionTypes";
-import { IndividualCoinActionTypesTwo,ALL_COINS_DETAILS_LOADING_TWO,ALL_COINS_DETAILS_TWO,ALL_COINS_DETAILS_FAIL_TWO } from "./IndividualCoinActionTypesTwo";
-import { IndividualCoinActionTypesThree,ALL_COINS_DETAILS_LOADING_THREE,ALL_COINS_DETAILS_THREE,ALL_COINS_DETAILS_FAIL_THREE } from "./IndividualCoinActionTypesThree";
-import { Dispatch } from "redux";
-// import axios from "axios";
-import axios from "../API";
+import {
+  IndividualCoinActionTypesTwo,
+  ALL_COINS_DETAILS_LOADING_TWO,
+  ALL_COINS_DETAILS_TWO,
+  ALL_COINS_DETAILS_FAIL_TWO,
+} from "./IndividualCoinActionTypesTwo";
+import {
+  IndividualCoinActionTypesThree,
+  ALL_COINS_DETAILS_LOADING_THREE,
+  ALL_COINS_DETAILS_THREE,
+  ALL_COINS_DETAILS_FAIL_THREE,
+} from "./IndividualCoinActionTypesThree";
+import { fetchCoinDetails } from "../../../lib/crypto";
 
 export const GetIndividualCoinDetails =
   (coinId: any) => async (dispatch: Dispatch<IndividualCoinActionTypes>) => {
+    dispatch({ type: ALL_COINS_DETAILS_LOADING });
     try {
-      dispatch({
-        type: ALL_COINS_DETAILS_LOADING,
-      });
-      const response = await axios.get(
-        `https://api.coinranking.com/v2/coin/${coinId}`,
-       // `http://localhost:8000/coin/getCoinDetails?coin_uuid=${coinId}`,
-        {
-          headers: {
-            "x-rapidapi-host": process.env.REACT_APP_CRYPTO_RAPIDAPI_HOST!,
-            "x-rapidapi-key": process.env.REACT_APP_RAPIDAPI_KEY!,
-          },
-        }
-      );
-      dispatch({
-        type: ALL_COINS_DETAILS,
-        payload: response.data,
-      });
-    } catch (e) {
+      const payload = await fetchCoinDetails(coinId);
+      dispatch({ type: ALL_COINS_DETAILS, payload });
+    } catch (error: any) {
       dispatch({
         type: ALL_COINS_DETAILS_FAIL,
+        payload: error?.message || "Failed to load coin details.",
       });
     }
   };
 
-
-  export const GetIndividualCoinDetailsTwo =
+export const GetIndividualCoinDetailsTwo =
   (coinId: any) => async (dispatch: Dispatch<IndividualCoinActionTypesTwo>) => {
+    dispatch({ type: ALL_COINS_DETAILS_LOADING_TWO });
     try {
-      dispatch({
-        type: ALL_COINS_DETAILS_LOADING_TWO,
-      });
-      const response = await axios.get(
-        `https://api.coinranking.com/v2/coin/${coinId}`,
-       // `http://localhost:8000/coin/getCoinDetails?coin_uuid=${coinId}`,
-        {
-          headers: {
-            "x-rapidapi-host": process.env.REACT_APP_CRYPTO_RAPIDAPI_HOST!,
-            "x-rapidapi-key": process.env.REACT_APP_RAPIDAPI_KEY!,
-          },
-        }
-      );
-      dispatch({
-        type: ALL_COINS_DETAILS_TWO,
-        payload: response.data,
-      });
-    } catch (e) {
+      const payload = await fetchCoinDetails(coinId);
+      dispatch({ type: ALL_COINS_DETAILS_TWO, payload });
+    } catch (error: any) {
       dispatch({
         type: ALL_COINS_DETAILS_FAIL_TWO,
+        payload: error?.message || "Failed to load coin details.",
       });
     }
   };
 
-
-  export const GetIndividualCoinDetailsThree =
+export const GetIndividualCoinDetailsThree =
   (coinId: any) => async (dispatch: Dispatch<IndividualCoinActionTypesThree>) => {
+    dispatch({ type: ALL_COINS_DETAILS_LOADING_THREE });
     try {
-      dispatch({
-        type: ALL_COINS_DETAILS_LOADING_THREE,
-      });
-      const response = await axios.get(
-        `https://api.coinranking.com/v2/coin/${coinId}`,
-        // `http://localhost:8000/coin/getCoinDetails?coin_uuid=${coinId}`,
-        {
-          headers: {
-            "x-rapidapi-host": process.env.REACT_APP_CRYPTO_RAPIDAPI_HOST!,
-            "x-rapidapi-key": process.env.REACT_APP_RAPIDAPI_KEY!,
-          },
-        }
-      );
-      dispatch({
-        type: ALL_COINS_DETAILS_THREE,
-        payload: response.data,
-      });
-    } catch (e) {
+      const payload = await fetchCoinDetails(coinId);
+      dispatch({ type: ALL_COINS_DETAILS_THREE, payload });
+    } catch (error: any) {
       dispatch({
         type: ALL_COINS_DETAILS_FAIL_THREE,
+        payload: error?.message || "Failed to load coin details.",
       });
     }
   };

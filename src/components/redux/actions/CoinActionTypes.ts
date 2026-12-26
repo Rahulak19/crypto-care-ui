@@ -7,7 +7,7 @@ export interface AddUser {
   type: typeof ADD_USER;
   payload: {
     data: any;
-    message: String;
+    message: string;
   };
 }
 
@@ -21,8 +21,10 @@ export interface AllCoins {
     data: any;
   };
 }
+
 export interface AllCoinsFail {
   type: typeof ALL_COINS_FAIL;
+  payload?: string;
 }
 
 export type CoinActionTypes =

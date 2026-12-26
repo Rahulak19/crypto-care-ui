@@ -1,362 +1,273 @@
-import React, { useState, useEffect } from "react";
+"use client";
+
+import React, { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import Link from "next/link";
 import { Select } from "antd";
-import { useLocation } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
-import mockData from "../../widgets/MockData/coinDetailsMockData.json";
+import {
+  ArrowLeftOutlined,
+  PlusOutlined,
+  SwapOutlined,
+} from "@ant-design/icons";
 import {
   GetIndividualCoinDetails,
   GetIndividualCoinDetailsThree,
   GetIndividualCoinDetailsTwo,
 } from "../../redux/actions/IndividualCoinAction";
-import { StopOutlined, CheckOutlined } from "@ant-design/icons";
-import millify from "millify";
-import { color } from "highcharts";
+import PageHeader from "../common/PageHeader";
+import {
+  formatCompactUsd,
+  formatNumber,
+  formatPercent,
+  formatPrice,
+  isPositiveChange,
+  toNumber,
+} from "../../../lib/format";
+
+/**
+ * Coin ids are CoinGecko ids (the format used throughout the app).
+ * The list is intentionally focused on well-known, liquid assets.
+ */
+const COIN_OPTIONS = [
+  { value: "bitcoin", label: "Bitcoin (BTC)" },
+  { value: "ethereum", label: "Ethereum (ETH)" },
+  { value: "tether", label: "Tether (USDT)" },
+  { value: "usd-coin", label: "USD Coin (USDC)" },
+  { value: "binancecoin", label: "BNB (BNB)" },
+  { value: "ripple", label: "XRP (XRP)" },
+  { value: "solana", label: "Solana (SOL)" },
+  { value: "cardano", label: "Cardano (ADA)" },
+  { value: "dogecoin", label: "Dogecoin (DOGE)" },
+  { value: "tron", label: "TRON (TRX)" },
+  { value: "chainlink", label: "Chainlink (LINK)" },
+  { value: "polkadot", label: "Polkadot (DOT)" },
+  { value: "litecoin", label: "Litecoin (LTC)" },
+  { value: "shiba-inu", label: "Shiba Inu (SHIB)" },
+  { value: "avalanche-2", label: "Avalanche (AVAX)" },
+  { value: "dai", label: "Dai (DAI)" },
+  { value: "bitcoin-cash", label: "Bitcoin Cash (BCH)" },
+  { value: "stellar", label: "Stellar (XLM)" },
+  { value: "monero", label: "Monero (XMR)" },
+  { value: "uniswap", label: "Uniswap (UNI)" },
+];
+
+const DEFAULTS = ["bitcoin", "ethereum", "solana"];
+
+const renderCell = (content, loading) => {
+  if (loading) {
+    return (
+      <span className="compare-loading" aria-label="Loading">
+        …
+      </span>
+    );
+  }
+  if (content === null || content === undefined || content === "") {
+    return <span className="compare-empty">—</span>;
+  }
+  return content;
+};
+
+const StatRow = ({ label, cells }) => (
+  <div className="compare-row">
+    <div className="compare-cell compare-cell--label">{label}</div>
+    {cells.map((cell, index) => (
+      <div className="compare-cell" key={index}>
+        {cell}
+      </div>
+    ))}
+  </div>
+);
+
+const CoinSelector = ({ value, onChange, coin, loading, label }) => (
+  <div className="compare-selector">
+    <div className="compare-selector__icon-wrap">
+      {coin?.iconUrl ? (
+        <img
+          className="compare-selector__icon"
+          src={coin.iconUrl}
+          alt=""
+          width={36}
+          height={36}
+          loading="lazy"
+          onError={(event) => {
+            event.currentTarget.style.visibility = "hidden";
+          }}
+        />
+      ) : (
+        <span className="compare-selector__icon compare-selector__icon--empty" aria-hidden="true">
+          {loading ? <span className="spinner spinner--sm" /> : <PlusOutlined />}
+        </span>
+      )}
+    </div>
+    <Select
+      showSearch
+      allowClear
+      size="large"
+      value={value || undefined}
+      placeholder={label}
+      options={COIN_OPTIONS}
+      optionFilterProp="label"
+      onChange={onChange}
+      aria-label={label}
+      className="compare-selector__select"
+      popupClassName="dark-dropdown"
+      listHeight={260}
+    />
+  </div>
+);
+
 const CoinCompare = () => {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
- // const coinDetails = useLocation().state.coinDetails;
-  // const uuid = useLocation().state.uuid;
-  const [compareItemTwo, setCompareItemTwo] = useState("");
-  const [compareItemThree, setCompareItemThree] = useState("");
-  const [compareItemOne, setCompareItemOne] = useState("");
-  // console.log(useLocation().state.uuid)
+
+  const [compareItemOne, setCompareItemOne] = React.useState(DEFAULTS[0]);
+  const [compareItemTwo, setCompareItemTwo] = React.useState(DEFAULTS[1]);
+  const [compareItemThree, setCompareItemThree] = React.useState(DEFAULTS[2]);
+
   useEffect(() => {
-    Promise.all([dispatch(GetIndividualCoinDetails(compareItemOne))]);
-  }, [compareItemOne]);
+    if (compareItemOne) dispatch(GetIndividualCoinDetails(compareItemOne));
+  }, [compareItemOne, dispatch]);
+
   useEffect(() => {
-    Promise.all([dispatch(GetIndividualCoinDetailsTwo(compareItemTwo))]);
-  }, [compareItemTwo]);
+    if (compareItemTwo) dispatch(GetIndividualCoinDetailsTwo(compareItemTwo));
+  }, [compareItemTwo, dispatch]);
+
   useEffect(() => {
-    Promise.all([dispatch(GetIndividualCoinDetailsThree(compareItemThree))]);
-  }, [compareItemThree]);
-  const singleCoinStateTwo = useSelector((state) => state.getCoinDetailsTwo);
-  const singleCoinStateThree = useSelector(
-    (state) => state.getCoinDetailsThree
-  );
-  const coinDetails = useSelector(
-    (state) => state.getCoinDetails?.data?.data?.coin
-  );
-  let compareCoinOne = (value) => {
-    setCompareItemOne("");
-    setCompareItemOne(value);
+    if (compareItemThree) dispatch(GetIndividualCoinDetailsThree(compareItemThree));
+  }, [compareItemThree, dispatch]);
+
+  const stateOne = useSelector((state) => state.getCoinDetails);
+  const stateTwo = useSelector((state) => state.getCoinDetailsTwo);
+  const stateThree = useSelector((state) => state.getCoinDetailsThree);
+
+  const resolve = (state, coinId) => {
+    const coin = state?.data?.data?.coin;
+    if (!coinId) return { coin: null, loading: false, error: null };
+    if (coin && coin.uuid === coinId) {
+      return { coin, loading: false, error: null };
+    }
+    const error = state?.error || null;
+    return { coin: null, loading: !error, error };
   };
 
-  let compareCoinTwo = (value) => {
-    setCompareItemTwo("");
-    setCompareItemTwo(value);
+  const col1 = resolve(stateOne, compareItemOne);
+  const col2 = resolve(stateTwo, compareItemTwo);
+  const col3 = resolve(stateThree, compareItemThree);
+  const columns = [col1, col2, col3];
+  const selectors = [
+    { value: compareItemOne, set: setCompareItemOne, label: "Select coin 1" },
+    { value: compareItemTwo, set: setCompareItemTwo, label: "Select coin 2" },
+    { value: compareItemThree, set: setCompareItemThree, label: "Select coin 3" },
+  ];
+
+  const errors = columns
+    .map((column, index) =>
+      column.error
+        ? `Couldn't load details for ${COIN_OPTIONS.find((o) => o.value === selectors[index].value)?.label || "the selected coin"}: ${column.error}`
+        : null
+    )
+    .filter(Boolean);
+
+  const changeCell = (coin, loading) => {
+    if (!coin) return renderCell(null, loading);
+    const change = toNumber(coin.change24h);
+    if (change === null) return <span className="compare-empty">—</span>;
+    const up = isPositiveChange(change);
+    return (
+      <span className={`change-pill change-pill--sm ${up ? "change-pill--up" : "change-pill--down"}`}>
+        {formatPercent(change)}
+      </span>
+    );
   };
-  let compareCoinThree = (value) => {
-    setCompareItemThree("");
-    setCompareItemThree(value);
-  };
-  useEffect(() => {}, [singleCoinStateTwo, singleCoinStateThree,coinDetails]);
-  let options = [
-    {
-      value: "Qwsogvtv82FCd",
-      label: "Bitcoin",
-    },
-    {
-      value: "razxDUgYGNAdQ",
-      label: "Ethereum",
-    },
-    {
-      value: "HIVsRcGKkPFtW",
-      label: "Tether USD",
-    },
-    {
-      value: "aKzUVe4Hh_CON",
-      label: "USDC",
-    },
-    {
-      value: "WcwrkfNI4FUAe",
-      label: "BNB",
-    },
-    {
-      value: "vSo2fu9iE1s0Y",
-      label: "Binance USD",
-    },
-    {
-      value: "-l8Mn2pVlRs-p",
-      label: "XRP",
-    },
-    {
-      value: "a91GCGd_u96cF",
-      label: "Dogecoin",
-    },
-    {
-      value: "qzawljRxB5bYu",
-      label: "Cardano",
-    },
-    {
-      value: "VLqpJwogdhHNb",
-      label: "Chainlink",
-    },
+
+  const row = (label, pick) => ({
+    label,
+    cells: columns.map((column) =>
+      renderCell(
+        column.coin ? pick(column.coin) : null,
+        column.loading
+      )
+    ),
+  });
+
+  const valueRows = [
+    row("Rank", (c) => (c.rank != null ? `#${c.rank}` : null)),
+    row("Price (USD)", (c) => (c.price != null ? formatPrice(c.price) : null)),
+    { label: "24h Change", cells: columns.map((column) => changeCell(column.coin, column.loading)) },
+    row("Market Cap", (c) => (c.marketCap != null ? formatCompactUsd(c.marketCap) : null)),
+    row("24h Volume", (c) => (c["24hVolume"] != null ? formatCompactUsd(c["24hVolume"]) : null)),
+    row("All-Time High", (c) => (c.allTimeHigh?.price != null ? formatPrice(c.allTimeHigh.price) : null)),
+  ];
+
+  const infoRows = [
+    row("Circulating Supply", (c) =>
+      c.circulatingSupply != null ? formatNumber(c.circulatingSupply, 0) : null
+    ),
+    row("Total Supply", (c) => (c.totalSupply != null ? formatNumber(c.totalSupply, 0) : null)),
+    row("Max Supply", (c) => (c.maxSupply != null ? formatNumber(c.maxSupply, 0) : "No cap")),
+    row("Fully Diluted Valuation", (c) =>
+      c.fullyDilutedValuation != null ? formatCompactUsd(c.fullyDilutedValuation) : null
+    ),
+    row("Hashing Algorithm", (c) => c.hashingAlgorithm || null),
+    row("24h High", (c) => (c.high24h != null ? formatPrice(c.high24h) : null)),
+    row("24h Low", (c) => (c.low24h != null ? formatPrice(c.low24h) : null)),
   ];
 
   return (
-    <>
-      <div className="compare-main">
-        <div><button className="go-bck-btn" onClick={()=>navigate("/dashboard")}>Go back</button></div>
-        <div className="compare-title"></div>
-        <div className="main-container">
-          <div className="compare-container">
-            <div class="compare-tbl">
-              <div className="compare-tbl-th comp-category" scope="col">
-                CATEGORY
+    <div className="page-container">
+      <Link href="/dashboard" className="back-link">
+        <ArrowLeftOutlined /> Back to dashboard
+      </Link>
+
+      <PageHeader
+        icon={<SwapOutlined />}
+        title="Coin Comparison"
+        subtitle="Compare price, market cap, supply and trading activity side by side."
+      />
+
+      {errors.length ? (
+        <div className="inline-alert" role="alert">
+          {errors.map((message) => (
+            <p key={message}>{message}</p>
+          ))}
+        </div>
+      ) : null}
+
+      <section className="compare-card" aria-label="Coin comparison table">
+        <div className="compare-scroll">
+          <div className="compare-grid">
+            <div className="compare-row compare-row--head">
+              <div className="compare-cell compare-cell--label">
+                <span className="compare-heading">Coin</span>
+                <span className="compare-heading__hint">Select up to 3 assets</span>
               </div>
-              <div className="compare-tbl-th-md" scope="col">
-                <div className="compare-tbl-th-md-row">
-                  <img
-                    className="coin-logo logo-1"
-                    src={coinDetails?.iconUrl}
-                  />
-                 
-                  {/* <p>{coinDetails?.name}</p> */}
-                </div>
-                <Select
-                    size={"middle"}
-                    listHeight={200}
-                    defaultValue={coinDetails?.name}
-                    style={{ width: 200 }}
-                    onChange={compareCoinOne}
-                    options={options} />
-              </div>
-              <div className="compare-tbl-th-md" scope="col">
-                <div className="compare-tbl-th-md-row">
-                  <img
-                    className="coin-logo"
-                    src={(singleCoinStateTwo?.available===true)?singleCoinStateTwo?.data?.data?.coin?.iconUrl:process.env.PUBLIC_URL + "/empty.png"}
-                  />
-                  {/* <p>{singleCoinStateTwo?.data?.data?.name}</p> */}
-                </div>
-                <Select
-                  size={"middle"}
-                  listHeight={200}
-                  defaultValue={(singleCoinStateTwo?.available===true)?singleCoinStateTwo?.data?.data?.coin?.name:"--Please Select--"}
-                  style={{ width: 200 }}
-                  options={options}
-                  onChange={compareCoinTwo}
+              {selectors.map((selector, index) => (
+                <CoinSelector
+                  key={index}
+                  value={selector.value}
+                  onChange={(value) => selector.set(value || "")}
+                  coin={columns[index].coin}
+                  loading={columns[index].loading}
+                  label={selector.label}
                 />
-              </div>
-              <div className="compare-tbl-th-md" scope="col">
-                <div className="compare-tbl-th-md-row">
-                  <img
-                    className="coin-logo"
-                    src={(singleCoinStateThree?.available===true)?singleCoinStateThree?.data?.data?.coin?.iconUrl:process.env.PUBLIC_URL + "/empty.png"}
-                  />
-                  {/* <p>{singleCoinStateThree?.data?.data?.name}</p> */}
-                </div>
-                <Select
-                  size={"middle"}
-                  listHeight={200}
-                  defaultValue="--Please Select--"
-                  style={{ width: 200 }}
-                  options={options}
-                  onChange={compareCoinThree}
-                />
-              </div>
+              ))}
             </div>
-            <div className="compare-item-title">CRYPTOCURRENCY VALUE STATS</div>
-            <div class="compare-tbl1">
-              <div className="tr-row">
-                <div className="compare-tbl-th coin-tbl">Rank</div>
-                <div className="compare-tbl-th coin-th">
-                  {coinDetails?.rank}
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {singleCoinStateTwo?.data?.data?.coin?.rank}
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {singleCoinStateThree?.data?.data?.coin?.rank}
-                </div>
-              </div>
-              <div className="tr-row">
-                <div className="compare-tbl-th coin-tbl">Price to USD</div>
-                <div className="compare-tbl-th coin-th">
-                  {millify(coinDetails?.price)}
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {singleCoinStateTwo &&
-                    singleCoinStateTwo.available &&
-                    singleCoinStateTwo.data.data.coin["24hVolume"] &&
-                    millify(
-                      singleCoinStateTwo &&
-                        singleCoinStateTwo.available &&
-                        singleCoinStateTwo?.data?.data?.coin?.price
-                    )}
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {singleCoinStateThree &&
-                    singleCoinStateThree.available &&
-                    singleCoinStateThree.data.data.coin["24hVolume"] &&
-                    millify(
-                      singleCoinStateThree &&
-                        singleCoinStateThree.available &&
-                        singleCoinStateThree?.data?.data?.coin?.price
-                    )}
-                </div>
-              </div>
-              <div className="tr-row">
-                <div className="compare-tbl-th coin-tbl">24H volume</div>
-                <div className="compare-tbl-th coin-th">
-                  {millify(coinDetails && coinDetails["24hVolume"])}
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {singleCoinStateTwo.available === true
-                    ? millify(singleCoinStateTwo.data?.data?.coin["24hVolume"])
-                    : ""}
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {singleCoinStateThree.available === true
-                    ? millify(singleCoinStateThree.data?.data?.coin["24hVolume"])
-                    : ""}
-                </div>
-              </div>
-              <div className="tr-row">
-                <div className="compare-tbl-th coin-tbl">Market Cap</div>
-                <div className="compare-tbl-th coin-th">
-                  {millify(coinDetails?.marketCap)}
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {singleCoinStateTwo.available === true
-                    ? millify(singleCoinStateTwo?.data?.data?.coin?.marketCap)
-                    : ""}
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {singleCoinStateThree.available === true
-                    ? millify(singleCoinStateThree?.data?.data?.coin?.marketCap)
-                    : ""}
-                </div>
-              </div>
-              <div className="tr-row">
-                <div className="compare-tbl-th coin-tbl">All-time-high</div>
-                <div className="compare-tbl-th coin-th">
-                  {millify(coinDetails?.allTimeHigh?.price)}
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {singleCoinStateTwo.available === true
-                    ? millify(
-                        singleCoinStateTwo?.data?.data?.coin?.allTimeHigh?.price
-                      )
-                    : ""}
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {singleCoinStateThree?.available === true
-                    ? millify(
-                        singleCoinStateThree?.data?.data?.coin?.allTimeHigh?.price
-                      )
-                    : ""}
-                </div>
-              </div>
-            </div>
-            <div className="compare-item-title">OTHER INFO</div>
-            <div class="compare-tbl1">
-              <div className="tr-row">
-                <div className="compare-tbl-th coin-tbl">Number of Markets</div>
-                <div className="compare-tbl-th coin-th">
-                  {coinDetails?.numberOfMarkets}
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {singleCoinStateTwo.available === true
-                    ? millify(singleCoinStateTwo?.data?.data?.coin?.numberOfMarkets)
-                    : ""}
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {singleCoinStateThree.available === true
-                    ? millify(singleCoinStateThree?.data?.data?.coin?.numberOfMarkets)
-                    : ""}
-                </div>
-              </div>
-              <div className="tr-row">
-                <div className="compare-tbl-th coin-tbl">
-                  Number of Exchanges
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {coinDetails?.numberOfExchanges}
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {singleCoinStateTwo.available === true
-                    ? millify(singleCoinStateTwo?.data?.data?.coin?.numberOfExchanges)
-                    : ""}
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {singleCoinStateThree.available === true
-                    ? millify(
-                        singleCoinStateThree?.data?.data?.coin?.numberOfExchanges
-                      )
-                    : ""}
-                </div>
-              </div>
-              <div className="tr-row">
-                <div className="compare-tbl-th coin-tbl">Approved Supply</div>
-                <div className="compare-tbl-th coin-th">
-                  {coinDetails?.supply?.confirmed ? (
-                    <CheckOutlined style={{color:"#008000"}} />
-                  ) : (
-                    <StopOutlined style={{color:"#FF0000"}} />
-                  )}
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {singleCoinStateTwo?.available===true?(singleCoinStateTwo?.data?.data?.coin?.supply?.confirmed? (
-                   <CheckOutlined style={{color:"#008000"}} />
-                  ) : (
-                    <StopOutlined style={{color:"#FF0000"}} />
-                  )):""} 
-                </div>
-                <div className="compare-tbl-th coin-th">
-                {singleCoinStateThree?.available===true?(singleCoinStateThree?.data?.data?.coin?.supply?.confirmed? (
-                    <CheckOutlined style={{color:"#008000"}} />
-                  ) : (
-                    <StopOutlined style={{color:"#FF0000"}} />
-                  )):""}
-                </div>
-              </div>
-              <div className="tr-row">
-                <div className="compare-tbl-th coin-tbl">Total Supply</div>
-                <div className="compare-tbl-th coin-th">
-                  {(coinDetails?.supply?.total !== null) | undefined
-                    ? millify(coinDetails?.supply?.total)
-                    : ""}
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {singleCoinStateTwo.available === true
-                    ? millify(singleCoinStateTwo?.data?.data?.coin?.supply?.total)
-                    : ""}
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {singleCoinStateThree.available === true
-                    ? millify(singleCoinStateThree?.data?.data?.coin?.supply?.total)
-                    : ""}
-                </div>
-              </div>
-              <div className="tr-row">
-                <div className="compare-tbl-th coin-tbl">
-                  Circulating Supply
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {millify(coinDetails?.supply?.circulating)}
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {singleCoinStateTwo.available === true
-                    ? millify(
-                        singleCoinStateTwo?.data?.data?.coin?.supply?.circulating
-                      )
-                    : ""}
-                </div>
-                <div className="compare-tbl-th coin-th">
-                  {singleCoinStateThree.available === true
-                    ? millify(
-                        singleCoinStateThree?.data?.data?.coin?.supply?.circulating
-                      )
-                    : ""}
-                </div>
-              </div>
-            </div>
+
+            <div className="compare-group-title">Value statistics</div>
+            {valueRows.map((item) => (
+              <StatRow key={item.label} label={item.label} cells={item.cells} />
+            ))}
+
+            <div className="compare-group-title">Supply &amp; other info</div>
+            {infoRows.map((item) => (
+              <StatRow key={item.label} label={item.label} cells={item.cells} />
+            ))}
           </div>
         </div>
-      </div>
-    </>
+      </section>
+
+      <p className="table-hint">Swipe horizontally to see all coins on smaller screens.</p>
+    </div>
   );
 };
+
 export default CoinCompare;
