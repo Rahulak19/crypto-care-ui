@@ -1,13 +1,12 @@
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap");
+$Inter: "Inter", sans-serif;
+$SpaceGrotesk: "Space Grotesk", sans-serif;
 
-$Poppins: "Poppins", sans-serif;
-
-// colors
-$dark: rgb(29, 29, 29);
-$light: #fff;
-//$primary: rgb(162, 162, 246);
-$primary:#5c47b0;
-$bg: rgb(244, 244, 255);
+// Legacy compat
+$Poppins: $Inter;
+$dark: #0a0b0f;
+$light: #ffffff;
+$primary: #6c63ff;
+$bg: #111318;
 
 // spacing
 $spacing-md: 16px;
@@ -21,7 +20,6 @@ $headerHeight: 70px;
 
 @mixin breakpoint($point) {
   @if $point == md {
-    // 768px
     @media (min-width: 48em) {
       @content;
     }

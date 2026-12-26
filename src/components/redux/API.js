@@ -1,45 +1,40 @@
 import axios from "axios";
-const baseUrl = process.env.REACT_APP_CRYPTO_API_URL;
-const RAPIDAPI_KEY = process.env.REACT_APP_RAPIDAPI_KEY;
-const RAPIDAPI_HOST = process.env.REACT_APP_CRYPTO_RAPIDAPI_HOST;
+import { getBackendUrl } from "../../lib/backend";
 
+/**
+ * Axios instance for the optional Crypto-Care backend (auth, watchlist, subscriptions).
+ * Configure the address with NEXT_PUBLIC_API_URL (defaults to http://localhost:8000).
+ */
 const instance = axios.create({
-  baseURL: baseUrl,
+  baseURL: getBackendUrl(),
   withCredentials: false,
+  timeout: 6000,
 });
 
 instance.interceptors.request.use(
   (config) => {
-    //   config.headers[]
-    if (!config.headers["x-rapidapi-key"]) {
-      config.headers["x-rapidapi-key"] = RAPIDAPI_KEY;
+    try {
+      const raw = typeof window !== "undefined" ? window.localStorage.getItem("REACT_TOKEN_AUTH") : null;
+      if (raw && !config.headers.Authorization) {
+        let token = raw;
+        try {
+          token = JSON.parse(raw);
+        } catch {
+          /* keep raw token */
+        }
+        if (token) config.headers.Authorization = `Bearer ${token}`;
+      }
+    } catch {
+      /* ignore storage errors */
     }
-    if (!config.headers["x-rapidapi-host"]) {
-      config.headers["x-rapidapi-host"] = RAPIDAPI_HOST;
-    }
-    if (!config.headers["x-access-token"]) {
-      config.headers["x-access-token"] = RAPIDAPI_KEY;
-      
-    }
-    config.headers["Access-Control-Allow-Origin"] = "*";
-    config.headers["Access-Control-Allow-Methods"] = "GET,PUT,POST,DELETE,PATCH,OPTIONS";
-    // if (!config.headers["x-access-token"]) {
-    //   config.headers["Access-Control-Allow-Origin"] = "*",
-    //  // config.headers["Access-Control-Allow-Methods"]= "GET,PUT,POST,DELETE,PATCH,OPTIONS";
-    // }
-
     return config;
   },
   (err) => Promise.reject(err)
 );
 
 instance.interceptors.response.use(
-  (data) => {
-    return data;
-  },
-  (err) => {
-    console.log(err);
-  }
+  (response) => response,
+  (err) => Promise.reject(err)
 );
 
 export default instance;

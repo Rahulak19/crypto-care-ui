@@ -5,25 +5,18 @@ import {
   PlansActionTypes,
 } from "./PlansActionTypes";
 import { Dispatch } from "redux";
-import axios from "axios";
+import { fetchPlans } from "../../../lib/crypto";
 
 export const GetAllPlans =
   () => async (dispatch: Dispatch<PlansActionTypes>) => {
+    dispatch({ type: ALL_PLANS_LOADING });
     try {
-      dispatch({
-        type: ALL_PLANS_LOADING,
-      });
-
-      const response = await axios.get(
-        "http://localhost:8000/subscription/getPlans"
-      );
-      dispatch({
-        type: ALL_PLANS,
-        payload: response.data,
-      });
-    } catch (e) {
+      const payload = await fetchPlans();
+      dispatch({ type: ALL_PLANS, payload });
+    } catch (error: any) {
       dispatch({
         type: ALL_PLANS_FAIL,
+        payload: error?.message || "Failed to load subscription plans.",
       });
     }
   };

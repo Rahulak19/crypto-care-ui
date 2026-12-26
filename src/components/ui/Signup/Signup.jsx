@@ -1,116 +1,228 @@
-import { Col, Row, Typography, Select } from "antd";
-import { Form, Input, Checkbox, Button } from "antd";
-import { useContext } from "react";
-import { useNavigate } from "react-router-dom";
-import { createAccount } from "../../user/UserAuth";
-import { UserContext } from "../../user/UserContext";
-// import { usePostUserManagementQuery } from "../../api/UserManagementApi";
+"use client";
+
+import React, { useState } from "react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Form, Input, Checkbox, Button, Alert } from "antd";
+import {
+  LockOutlined,
+  MailOutlined,
+  UserOutlined,
+  PhoneOutlined,
+  ArrowRightOutlined,
+  ThunderboltOutlined,
+} from "@ant-design/icons";
+import { createAccount, authenticate } from "../../user/UserAuth";
+import { setStoredToken } from "../../../lib/token";
+
+const ThreeBackground = dynamic(() => import("../ThreeBackground/ThreeBackground"), {
+  ssr: false,
+  loading: () => null,
+});
 
 const Signup = () => {
-  const navigate = useNavigate();
-  const onFinish = (values) => {
-    createAccount(
-      values.username,
-      values.email,
-      values.password,
-      values.confirm_password,
-      values.mobile_number
-    )
-      .then((data) => {
-        navigate("/");
-      })
-      .catch((err) => {
-        console.log(err);
-      });
-  };
+  const router = useRouter();
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
-  const onFinishFailed = (errorInfo) => {
-    console.log("Failed:", errorInfo);
+  const onFinish = async (values) => {
+    setError("");
+    setSubmitting(true);
+    try {
+      await createAccount(
+        values.name.trim(),
+        values.email.trim(),
+        values.password,
+        values.confirm_password,
+        values.mobile_number.trim()
+      );
+
+      // Try to sign the new user in straight away; if that fails, send them to login.
+      try {
+        const data = await authenticate(values.email.trim(), values.password);
+        setStoredToken(data.token);
+        router.push("/dashboard");
+        return;
+      } catch {
+        router.push("/login");
+        return;
+      }
+    } catch (err) {
+      const message = err?.message || "Unable to create your account right now.";
+      setError(
+        `${message} The account service may be offline — you can still explore the dashboard as a guest.`
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <div className="login-page">
-      <div className="login-box">
-        <div className="illustration-wrapper"></div>
-        <Form
-          name="login-form"
-          initialValues={{ remember: true }}
-          onFinish={onFinish}
-          onFinishFailed={onFinishFailed}
-        >
-          <p className="form-title">Create an account</p>
-          <p>
-            One account for everything,including for premium plans{" "}
-            <span>
-              <a>Learn more</a>
+    <div className="auth-page">
+      <div className="auth-card">
+        <section className="auth-visual" aria-hidden="true">
+          <ThreeBackground />
+          <div className="auth-visual__content">
+            <span className="auth-eyebrow">
+              <ThunderboltOutlined /> Join Crypto·Care
             </span>
-          </p>
-          <Form.Item
-            name="username"
-            rules={[{ required: true, message: "Please input your name!" }]}
-          >
-            <Input placeholder="Name" />
-          </Form.Item>
-          <Form.Item
-            name="email"
-            rules={[{ required: true, message: "Please input your email id!" }]}
-          >
-            <Input placeholder="Email" />
-          </Form.Item>
+            <p className="auth-visual__title">One account for every market view.</p>
+            <p className="auth-visual__text">
+              Create an account to sync your watchlist and plan across devices. Prefer to stay
+              anonymous? The dashboard is open to everyone.
+            </p>
+            <ul className="auth-perks">
+              <li>Synced watchlist across devices</li>
+              <li>Subscription plans and alerts</li>
+              <li>No account needed to explore</li>
+            </ul>
+          </div>
+        </section>
 
-          <Form.Item
-            name="password"
-            rules={[{ required: true, message: "Please input your password!" }]}
+        <section className="auth-panel">
+          <div className="auth-panel__head">
+            <Link href="/dashboard" className="auth-logo">
+              CRYPTO<span>·</span>CARE
+            </Link>
+            <h1 className="auth-title">Create account</h1>
+            <p className="auth-subtitle">
+              Fill in your details below. It only takes a minute.
+            </p>
+          </div>
+
+          {error ? (
+            <Alert
+              type="warning"
+              showIcon
+              message={error}
+              className="auth-alert"
+              role="alert"
+            />
+          ) : null}
+
+          <Form
+            name="signup-form"
+            layout="vertical"
+            requiredMark={false}
+            onFinish={onFinish}
+            disabled={submitting}
+            size="large"
+            className="auth-form"
           >
-            <Input.Password placeholder="Password" />
-          </Form.Item>
+            <div className="auth-form__grid">
+              <Form.Item
+                label="Full name"
+                name="name"
+                rules={[{ required: true, message: "Please enter your full name" }]}
+              >
+                <Input prefix={<UserOutlined />} placeholder="Satoshi Nakamoto" autoComplete="name" />
+              </Form.Item>
 
-          <Form.Item
-            name="confirm_password"
-            rules={[
-              {
-                required: true,
-                message: "Please input your confirm password!",
-              },
-            ]}
-          >
-            <Input.Password placeholder="Confirm Password" />
-          </Form.Item>
+              <Form.Item
+                label="Mobile number"
+                name="mobile_number"
+                rules={[{ required: true, message: "Please enter your mobile number" }]}
+              >
+                <Input prefix={<PhoneOutlined />} placeholder="+1 555 000 1234" autoComplete="tel" />
+              </Form.Item>
+            </div>
 
-          <Form.Item
-            name="mobile_number"
-            rules={[
-              { required: true, message: "Please input your mobile number!" },
-            ]}
-          >
-            <Input placeholder="Mobile Number" />
-          </Form.Item>
+            <Form.Item
+              label="Email address"
+              name="email"
+              rules={[
+                { required: true, message: "Please enter your email address" },
+                { type: "email", message: "Please enter a valid email address" },
+              ]}
+            >
+              <Input prefix={<MailOutlined />} placeholder="you@example.com" autoComplete="email" />
+            </Form.Item>
 
-          <Form.Item name="remember" valuePropName="checked">
-            <Checkbox className="login-checkbox">Remember me</Checkbox>
-          </Form.Item>
+            <div className="auth-form__grid">
+              <Form.Item
+                label="Password"
+                name="password"
+                rules={[
+                  { required: true, message: "Please enter a password" },
+                  { min: 6, message: "Use at least 6 characters" },
+                ]}
+              >
+                <Input.Password
+                  prefix={<LockOutlined />}
+                  placeholder="At least 6 characters"
+                  autoComplete="new-password"
+                />
+              </Form.Item>
 
-          <Form.Item>
+              <Form.Item
+                label="Confirm password"
+                name="confirm_password"
+                dependencies={["password"]}
+                rules={[
+                  { required: true, message: "Please confirm your password" },
+                  ({ getFieldValue }) => ({
+                    validator(_, value) {
+                      if (!value || getFieldValue("password") === value) {
+                        return Promise.resolve();
+                      }
+                      return Promise.reject(new Error("Passwords do not match"));
+                    },
+                  }),
+                ]}
+              >
+                <Input.Password
+                  prefix={<LockOutlined />}
+                  placeholder="Repeat your password"
+                  autoComplete="new-password"
+                />
+              </Form.Item>
+            </div>
+
+            <Form.Item
+              name="terms"
+              valuePropName="checked"
+              rules={[
+                {
+                  validator: (_, value) =>
+                    value
+                      ? Promise.resolve()
+                      : Promise.reject(new Error("Please accept the Terms to continue")),
+                },
+              ]}
+            >
+              <Checkbox>
+                I agree to the <span className="auth-link">Terms</span> and{" "}
+                <span className="auth-link">Privacy Policy</span>
+              </Checkbox>
+            </Form.Item>
+
             <Button
               type="primary"
               htmlType="submit"
-              className="login-form-button"
+              block
+              loading={submitting}
+              className="auth-submit"
             >
-              CREATE ACCOUNT
+              {submitting ? "Creating account…" : "Create account"}
+              {!submitting ? <ArrowRightOutlined /> : null}
             </Button>
-          </Form.Item>
+          </Form>
 
-          <div>
-            By clicking create account, you agree to our{" "}
-            <span>
-              <a> Terms and conditions</a>{" "}
-            </span>
-            {""}and acknowledge our{" "}
-            <span>
-              <a>Global Privacy Statement</a>
-            </span>
+          <div className="auth-guest">
+            <span>Just browsing?</span>
+            <Link href="/dashboard" className="auth-guest__link">
+              Continue to dashboard <ArrowRightOutlined />
+            </Link>
           </div>
-        </Form>
+
+          <p className="auth-switch">
+            Already have an account?{" "}
+            <Link href="/login" className="auth-link">
+              Sign in
+            </Link>
+          </p>
+        </section>
       </div>
     </div>
   );

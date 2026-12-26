@@ -12,8 +12,10 @@ export interface AllCoinsDetails {
     data: any;
   };
 }
+
 export interface AllCoinsDetailsFail {
   type: typeof ALL_COINS_DETAILS_FAIL;
+  payload?: string;
 }
 
 export type IndividualCoinActionTypes =

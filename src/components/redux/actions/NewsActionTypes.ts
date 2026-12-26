@@ -12,8 +12,10 @@ export interface AllNews {
     data: any;
   };
 }
+
 export interface AllNewsFail {
   type: typeof ALL_NEWS_FAIL;
+  payload?: string;
 }
 
 export type NewsActionTypes = AllNews | AllNewsLoading | AllNewsFail;

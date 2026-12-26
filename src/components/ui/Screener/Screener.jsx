@@ -1,92 +1,44 @@
-import { useEffect, useState } from "react";
+"use client";
+
+import React from "react";
+import { StockOutlined } from "@ant-design/icons";
 import ScreenerFilter from "./ScreenerFilter";
 import ScreenerSearch from "./ScreenerSearch";
 import ScreenerTable from "./ScreenerTable";
 
-const Screener = ({ filterData }) => {
-  // console.log("filterData", filterData);
+const Screener = ({
+  coins = [],
+  loading = false,
+  filters = [],
+  onRemoveFilter,
+  search = "",
+  onSearchChange,
+}) => (
+  <section className="screener-results panel" aria-label="Screener results">
+    <header className="screener-results__head">
+      <div>
+        <h2 className="screener-results__title">
+          <StockOutlined aria-hidden="true" /> Screener results
+        </h2>
+        <p className="screener-results__count" aria-live="polite">
+          {loading
+            ? "Loading market data…"
+            : `${coins.length} coin${coins.length === 1 ? "" : "s"} ${
+                coins.length === 1 ? "matches" : "match"
+              } your query`}
+        </p>
+      </div>
+      <div className="screener-results__search">
+        <ScreenerSearch value={search} onChange={onSearchChange} />
+      </div>
+    </header>
 
-  // useEffect(() => {}, []);
-  // const eventsData = [
-  //   {
-  //     key: 1,
-  //     title: "Bulletproof EP1",
-  //     fileType: "Atmos",
-  //     process: "match media",
-  //     performedBy: "Denise Etridge",
-  //     operationNote: "-",
-  //     updatedAt: "26/09/2018 17:21",
-  //     status: "complete",
-  //   },
-  //   {
-  //     key: 2,
-  //     title: "Dexter EP2",
-  //     fileType: "Video",
-  //     process: "Compliance",
-  //     performedBy: "Dane Gill",
-  //     operationNote: "passed",
-  //     updatedAt: "21/09/2018 12:21",
-  //     status: "inProgress",
-  //   },
-  // ];
-  // let originalData;
-  // MockData.map((data) => {
-  //   return;
-  // });
-  // const filteredData = filterData && filterData.available
-  // const [events, setEvents] = useState(filterData);
+    {filters.length > 0 ? (
+      <ScreenerFilter filters={filters} onRemove={onRemoveFilter} label="Applied filters" />
+    ) : null}
 
-  // console.log("events", events);
-
-  const handleFilter = (key) => {};
-  //   const selected = parseInt(key);
-  //   if (selected === 3) {
-  //     // return events;
-  //     //   return this.setState({
-  //     //     eventsData
-  //     //   });
-  //   }
-
-  //   const statusMap = {
-  //     1: "complete",
-  //     2: "inProgress",
-  //   };
-
-  //   const selectedStatus = statusMap[selected];
-
-  //   const filteredEvents = filterData.filter(
-  //     ({ status }) => status === selectedStatus
-  //   );
-
-  //   // setEvents(filteredEvents);
-  //   // this.setState({
-  //   //   eventsData: filteredEvents
-  //   // });
-  // };
-
-  const handleSearch = (searchText) => {};
-  //   const filteredEvents = filterData.filter(({ title }) => {
-  //     title = title.toLowerCase();
-  //     return title.includes(searchText);
-  //   });
-  //   // setEvents(filteredEvents);
-
-  //   // this.setState({
-  //   //   eventsData: filteredEvents
-  //   // });
-  // };
-
-  return (
-    // <></>
-    <section className="screener-container">
-      <header className="screener-header">
-        <h1 className="screener-title">Querying results</h1>
-        <ScreenerFilter filterBy={handleFilter} className={"screener-action"} />
-        <ScreenerSearch onSearch={handleSearch} className={"screener-action"} />
-      </header>
-      <ScreenerTable events={filterData?.data} />
-    </section>
-  );
-};
+    <ScreenerTable coins={coins} loading={loading} />
+  </section>
+);
 
 export default Screener;

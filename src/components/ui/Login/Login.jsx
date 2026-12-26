@@ -1,93 +1,156 @@
-import { Col, Row, Typography, Select } from "antd";
-import { Form, Input, Checkbox, Button } from "antd";
-import { useContext } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { UserContext } from "../../user/UserContext";
+"use client";
+
+import React, { useState } from "react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Form, Input, Checkbox, Button, Alert } from "antd";
+import {
+  LockOutlined,
+  MailOutlined,
+  ArrowRightOutlined,
+  ThunderboltOutlined,
+} from "@ant-design/icons";
+import { authenticate } from "../../user/UserAuth";
+import { setStoredToken } from "../../../lib/token";
+
+const ThreeBackground = dynamic(() => import("../ThreeBackground/ThreeBackground"), {
+  ssr: false,
+  loading: () => null,
+});
 
 const Login = () => {
-  const navigate = useNavigate();
-  const { authenticate, userInfo, setUserInfo } = useContext(UserContext);
+  const router = useRouter();
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
-  const onFinish = (values) => {
-    authenticate(values.username, values.password)
-      .then((data) => {
-        localStorage.setItem("REACT_TOKEN_AUTH", JSON.stringify(data.token));
-        navigate("/dashboard", { state: data.data });
-        // if (data.data.subscribe_flag === true) {
-        //   navigate("/Dashboard");
-        //   localStorage.setItem("REACT_TOKEN_AUTH", JSON.stringify(data.token));
-        // } else {
-        //   navigate("/Plans");
-        // }
-      })
-      .catch((err) => {
-        console.log(err);
-      });
-  };
-
-  const onFinishFailed = (errorInfo) => {
-    console.log("Failed:", errorInfo);
+  const onFinish = async (values) => {
+    setError("");
+    setSubmitting(true);
+    try {
+      const data = await authenticate(values.username.trim(), values.password);
+      setStoredToken(data.token);
+      router.push("/dashboard");
+    } catch (err) {
+      const message = err?.message || "Unable to sign in right now.";
+      setError(
+        `${message} The account service may be offline — you can still continue to the dashboard without signing in.`
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <div className="login-page">
-      <div className="login-box">
-        <div className="illustration-wrapper">
-          <img
-            // src="https://mixkit.imgix.net/art/preview/mixkit-left-handed-man-sitting-at-a-table-writing-in-a-notebook-27-original-large.png?q=80&auto=format%2Ccompress&h=700"
-            // src="https://yt3.ggpht.com/a/AATXAJxBLWl2bSXKTrv6ju5ILpAy9MbXZiNh87OE9rSg=s900-c-k-c0xffffffff-no-rj-mo"
-            src="https://digitaledge.org/wp-content/uploads/2018/06/Crypto.jpg"
-            alt="Login"
-          />
-        </div>
-        <Form
-          name="login-form"
-          initialValues={{ remember: true }}
-          onFinish={onFinish}
-          onFinishFailed={onFinishFailed}
-        >
-          <p className="form-title">Welcome back</p>
-          <p>Login to the Dashboard</p>
-          <Form.Item
-            name="username"
-            rules={[{ required: true, message: "Please input your email!" }]}
+    <div className="auth-page">
+      <div className="auth-card">
+        <section className="auth-visual" aria-hidden="true">
+          <ThreeBackground />
+          <div className="auth-visual__content">
+            <span className="auth-eyebrow">
+              <ThunderboltOutlined /> Real-time market intelligence
+            </span>
+            <p className="auth-visual__title">Track every market move in one place.</p>
+            <p className="auth-visual__text">
+              Live prices, interactive charts, a custom screener and breaking crypto news — and the
+              dashboard works even without an account.
+            </p>
+            <ul className="auth-perks">
+              <li>Live prices for the top 100 coins</li>
+              <li>Personal watchlist saved on your device</li>
+              <li>Custom market screener &amp; news feed</li>
+            </ul>
+          </div>
+        </section>
+
+        <section className="auth-panel">
+          <div className="auth-panel__head">
+            <Link href="/dashboard" className="auth-logo">
+              CRYPTO<span>·</span>CARE
+            </Link>
+            <h1 className="auth-title">Welcome back</h1>
+            <p className="auth-subtitle">
+              Sign in to sync your account. Login is optional — every market view is available as a
+              guest.
+            </p>
+          </div>
+
+          {error ? (
+            <Alert
+              type="warning"
+              showIcon
+              message={error}
+              className="auth-alert"
+              role="alert"
+            />
+          ) : null}
+
+          <Form
+            name="login-form"
+            layout="vertical"
+            requiredMark={false}
+            initialValues={{ remember: true }}
+            onFinish={onFinish}
+            disabled={submitting}
+            size="large"
+            className="auth-form"
           >
-            <Input placeholder="Email" />
-          </Form.Item>
+            <Form.Item
+              label="Email or username"
+              name="username"
+              rules={[{ required: true, message: "Please enter your email or username" }]}
+            >
+              <Input
+                prefix={<MailOutlined />}
+                placeholder="you@example.com"
+                autoComplete="username"
+              />
+            </Form.Item>
 
-          <Form.Item
-            name="password"
-            rules={[{ required: true, message: "Please input your password!" }]}
-          >
-            <Input.Password placeholder="Password" />
-          </Form.Item>
+            <Form.Item
+              label="Password"
+              name="password"
+              rules={[{ required: true, message: "Please enter your password" }]}
+            >
+              <Input.Password
+                prefix={<LockOutlined />}
+                placeholder="Enter your password"
+                autoComplete="current-password"
+              />
+            </Form.Item>
 
-          <Form.Item name="remember" valuePropName="checked">
-            <Checkbox className="login-checkbox">Remember me</Checkbox>
-          </Form.Item>
+            <div className="auth-row">
+              <Form.Item name="remember" valuePropName="checked" noStyle>
+                <Checkbox>Remember me</Checkbox>
+              </Form.Item>
+            </div>
 
-          <Form.Item>
             <Button
               type="primary"
               htmlType="submit"
-              className="login-form-button"
+              block
+              loading={submitting}
+              className="auth-submit"
             >
-              LOGIN
+              {submitting ? "Signing in…" : "Sign in"}
+              {!submitting ? <ArrowRightOutlined /> : null}
             </Button>
-          </Form.Item>
-          <div>
-            <span>Don't have an account ? </span>
-            <span>
-              <a
-                onClick={() => {
-                  navigate("/signup");
-                }}
-              >
-                Create One
-              </a>
-            </span>
+          </Form>
+
+          <div className="auth-guest">
+            <span>Just browsing?</span>
+            <Link href="/dashboard" className="auth-guest__link">
+              Continue to dashboard <ArrowRightOutlined />
+            </Link>
           </div>
-        </Form>
+
+          <p className="auth-switch">
+            Don&apos;t have an account?{" "}
+            <Link href="/signup" className="auth-link">
+              Create one
+            </Link>
+          </p>
+        </section>
       </div>
     </div>
   );

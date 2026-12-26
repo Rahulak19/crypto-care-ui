@@ -1,134 +1,163 @@
+"use client";
+
 import React, { useEffect, useState } from "react";
-
-import { BiMenuAltRight } from "react-icons/bi";
-import { AiOutlineClose } from "react-icons/ai";
-
-import classes from "./Header.module.scss";
-import { Link, useNavigate } from "react-router-dom";
-
-import { Avatar, Menu, Dropdown } from "antd";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Avatar, Dropdown } from "antd";
 import {
+  MenuOutlined,
+  CloseOutlined,
   UserOutlined,
-  SolutionOutlined,
-  LockOutlined,
-  TranslationOutlined,
   PoweroffOutlined,
+  DashboardOutlined,
+  LineChartOutlined,
+  ReadOutlined,
+  DollarCircleOutlined,
+  StockOutlined,
 } from "@ant-design/icons";
 import { logout } from "../../user/UserAuth";
+import { getStoredToken } from "../../../lib/token";
+import classes from "./Header.module.scss";
+
+const NAV_LINKS = [
+  { href: "/dashboard", label: "Dashboard", icon: <DashboardOutlined /> },
+  { href: "/cryptocurrencies", label: "Markets", icon: <StockOutlined /> },
+  { href: "/screener", label: "Screener", icon: <LineChartOutlined /> },
+  { href: "/news", label: "News", icon: <ReadOutlined /> },
+  { href: "/plans", label: "Plans", icon: <DollarCircleOutlined /> },
+];
 
 const Header = () => {
-  const navigate = useNavigate();
+  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [size, setSize] = useState({
-    width: undefined,
-    height: undefined,
-  });
-  // const Token = localStorage.getItem("REACT_TOKEN_AUTH");
+  const [authenticated, setAuthenticated] = useState(false);
 
-  const widgetMenu = (
-    <Menu>
-      {/* <Menu.Item>
-        <SolutionOutlined className="icon" />
-        Profile
-      </Menu.Item> */}
-      {/* <Menu.Item>
-        <LockOutlined className="icon" />
-        change password
-      </Menu.Item>
-      <Menu.Item>
-        <TranslationOutlined className="icon" />
-        change language
-      </Menu.Item> */}
-      <Menu.Item
-        onClick={() => {
-          logout();
-        }}
-      >
-        <PoweroffOutlined className="icon" />
-        Logout
-      </Menu.Item>
-    </Menu>
-  );
-
+  // Auth is optional: read the token on the client and stay in sync with other tabs.
   useEffect(() => {
-    const handleResize = () => {
-      setSize({
-        width: window.innerWidth,
-        height: window.innerHeight,
-      });
+    const sync = () => setAuthenticated(Boolean(getStoredToken()));
+    sync();
+    window.addEventListener("storage", sync);
+    window.addEventListener("crypto-care:auth", sync);
+    window.addEventListener("focus", sync);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("crypto-care:auth", sync);
+      window.removeEventListener("focus", sync);
     };
-    window.addEventListener("resize", handleResize);
-
-    return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  // Close the mobile drawer whenever the route changes.
   useEffect(() => {
-    if (size.width > 768 && menuOpen) {
-      setMenuOpen(false);
-    }
-  }, [size.width, menuOpen]);
+    setMenuOpen(false);
+  }, [pathname]);
 
-  const menuToggleHandler = () => {
-    setMenuOpen((p) => !p);
+  // Lock page scroll + close on Escape while the mobile drawer is open.
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [menuOpen]);
+
+  const handleLogout = async () => {
+    setMenuOpen(false);
+    await logout();
   };
 
-  const signupClickHandler = () => {
-    menuToggleHandler();
-    navigate("/");
+  const accountMenu = {
+    items: [
+      {
+        key: "logout",
+        icon: <PoweroffOutlined style={{ color: "#ff4d6d" }} />,
+        label: <span style={{ color: "#ff4d6d", fontWeight: 600 }}>Sign out</span>,
+        onClick: handleLogout,
+      },
+    ],
   };
+
+  const isActive = (href) =>
+    pathname === href || (href !== "/dashboard" && pathname?.startsWith(`${href}/`));
 
   return (
     <header className={classes.header}>
       <div className={classes.header__content}>
-        <Link to="/dashboard" className={classes.header__content__logo}>
-          CRYPTO - CARE
+        <Link href="/dashboard" className={classes.logo} aria-label="Crypto Care — go to dashboard">
+          <span className={classes.logoMark} aria-hidden="true">
+            ₿
+          </span>
+          <span className={classes.logoText}>
+            CRYPTO<span className={classes.logoDot}>·</span>CARE
+          </span>
         </Link>
-        <nav
-          className={`${classes.header__content__nav} ${
-            menuOpen && size.width < 768 ? classes.isMenu : ""
-          }`}
-        >
-          <ul>
-            {localStorage.getItem("REACT_TOKEN_AUTH") && (
-              <>
-                <li>
-                  <Link to="/screener" onClick={menuToggleHandler}>
-                    Screener
-                  </Link>
-                </li>
 
-                <li>
-                  <Link to="/plans" onClick={menuToggleHandler}>
-                    Plans
+        <nav
+          id="main-navigation"
+          className={`${classes.nav} ${menuOpen ? classes.navOpen : ""}`}
+          aria-label="Main navigation"
+        >
+          <ul className={classes.navList}>
+            {NAV_LINKS.map((link) => {
+              const active = isActive(link.href);
+              return (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className={`${classes.navLink} ${active ? classes.navLinkActive : ""}`}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <span className={classes.navIcon} aria-hidden="true">
+                      {link.icon}
+                    </span>
+                    {link.label}
                   </Link>
                 </li>
-                <li>
-                  <Link to="/news" onClick={menuToggleHandler}>
-                    News
-                  </Link>
-                </li>
-              </>
-            )}
+              );
+            })}
           </ul>
 
-          {!localStorage.getItem("REACT_TOKEN_AUTH") ? (
-            // <button onClick={signupClickHandler}>Login</button>
-            <></>
-          ) : (
-            <Dropdown overlay={widgetMenu}>
-              <Avatar icon={<UserOutlined />} />
-            </Dropdown>
-          )}
-          {/*  */}
+          <div className={classes.authActions}>
+            {authenticated ? (
+              <Dropdown menu={accountMenu} trigger={["click"]} placement="bottomRight">
+                <button type="button" className={classes.avatarButton} aria-label="Open account menu">
+                  <Avatar size={34} icon={<UserOutlined />} className={classes.avatar} />
+                </button>
+              </Dropdown>
+            ) : (
+              <>
+                <Link href="/login" className={classes.ghostButton} onClick={() => setMenuOpen(false)}>
+                  Sign in
+                </Link>
+                <Link href="/signup" className={classes.primaryButton} onClick={() => setMenuOpen(false)}>
+                  Get started
+                </Link>
+              </>
+            )}
+          </div>
         </nav>
-        <div className={classes.header__content__toggle}>
-          {!menuOpen ? (
-            <BiMenuAltRight onClick={menuToggleHandler} />
-          ) : (
-            <AiOutlineClose onClick={menuToggleHandler} />
-          )}
-        </div>
+
+        <button
+          type="button"
+          className={classes.toggle}
+          onClick={() => setMenuOpen((open) => !open)}
+          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={menuOpen}
+          aria-controls="main-navigation"
+        >
+          {menuOpen ? <CloseOutlined /> : <MenuOutlined />}
+        </button>
       </div>
+
+      {menuOpen && (
+        <div className={classes.backdrop} onClick={() => setMenuOpen(false)} aria-hidden="true" />
+      )}
     </header>
   );
 };

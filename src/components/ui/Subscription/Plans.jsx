@@ -1,354 +1,269 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { Typography, Select, Row, Col, Statistic } from "antd";
-import { addSubscribe, getPlans, logout } from "../../user/UserAuth";
-import { GetAllPlans } from "../../redux/actions/PlansAction";
+"use client";
+
+import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-
+import { useRouter } from "next/navigation";
 import { Button, Modal } from "antd";
-import { useNavigate } from "react-router-dom";
-import { CheckCircleFilled } from "@ant-design/icons";
+import {
+  ArrowRightOutlined,
+  CheckCircleFilled,
+  CrownOutlined,
+  RocketOutlined,
+  StarOutlined,
+  ThunderboltOutlined,
+  UserAddOutlined,
+  WarningOutlined,
+} from "@ant-design/icons";
+import { addSubscribe } from "../../user/UserAuth";
+import { GetAllPlans } from "../../redux/actions/PlansAction";
+import { getStoredToken } from "../../../lib/token";
+import { formatNumber, toNumber } from "../../../lib/format";
+import PageHeader from "../common/PageHeader";
+import { ErrorState } from "../common/States";
 
-const { Title } = Typography;
+const PLAN_ICONS = [
+  <StarOutlined key="star" />,
+  <ThunderboltOutlined key="bolt" />,
+  <CrownOutlined key="crown" />,
+  <RocketOutlined key="rocket" />,
+];
 
-const Plans = (props) => {
+const buildFeatures = (plan) => [
+  plan.perDayCoins
+    ? `${formatNumber(plan.perDayCoins, 0)} coin queries per day`
+    : "Unlimited coin queries",
+  plan.loginPerDay
+    ? `Sign in up to ${formatNumber(plan.loginPerDay, 0)} times per day`
+    : "Unlimited daily sign-ins",
+  `${formatNumber(plan.plan_duration_in_days, 0)}-day plan duration`,
+  plan.lifeTimeLimit
+    ? `Up to ${plan.lifeTimeLimit} subscriptions per email`
+    : "Unlimited subscriptions",
+];
+
+const Plans = ({ popup = false, setOpen } = {}) => {
   const dispatch = useDispatch();
-  const PlansState = useSelector((state) => state.getPlans);
+  const router = useRouter();
+  const plansState = useSelector((state) => state.getPlans);
 
-  const [error, isError] = useState(false);
-  // const [isPopup, setPopup] = useState(false);
-  // popup?setPopup(true):setPopup(false);
-  let isPopup = props.popup ? true : false;
-  console.log(isPopup);
+  const [dialog, setDialog] = useState(null);
+  const [submittingId, setSubmittingId] = useState(null);
+
   useEffect(() => {
-    Promise.all([dispatch(GetAllPlans())]);
-  }, []);
+    dispatch(GetAllPlans());
+  }, [dispatch]);
 
-  // useEffect(() => {
-  //   addSubscribe(selectedPlan);
-  // }, [selectedPlan]);
+  const plans = Array.isArray(plansState?.data?.data) ? plansState.data.data : [];
+  const loading = Boolean(plansState?.loading);
+  const error = plansState?.error || null;
+  const showSkeleton = plans.length === 0 && (loading || (!plansState?.available && !error));
 
-  const [open, setOpen] = useState(false);
-  const [errorModal, setErrorModal] = useState(false);
-  const [confirmLoading, setConfirmLoading] = useState(false);
-  const [modalText, setModalText] = useState(
-    "Congratulations , You have successfully subscribed this plan"
-  );
-  const navigate = useNavigate();
-  const handleOk = () => {
-    Promise.all([logout(), setConfirmLoading(false), setOpen(false)]);
+  const closeDialog = () => {
+    setDialog(null);
+    setSubmittingId(null);
   };
-  const handleErrorOk = () => {
-    setErrorModal(false);
-  };
-  const choosePlan = (id) => {
-    addSubscribe(id)
-      .then((data) => {
-        isError(false);
-        setOpen(true);
-        props.setOpen(false);
-      })
-      .catch((err) => {
-        isError(true);
-        setErrorModal(true);
+
+  const choosePlan = async (plan) => {
+    if (!getStoredToken()) {
+      setDialog({ type: "auth", plan });
+      return;
+    }
+
+    setSubmittingId(plan.id);
+    try {
+      await addSubscribe(plan.id);
+      setDialog({ type: "success", plan });
+      if (typeof setOpen === "function") setOpen(false);
+    } catch (err) {
+      setDialog({
+        type: "error",
+        plan,
+        message: err?.message || "We couldn't activate this plan right now.",
       });
+    } finally {
+      setSubmittingId(null);
+    }
   };
+
+  const retry = () => dispatch(GetAllPlans());
 
   return (
-    <>
-      {PlansState && PlansState.available && (
-        <>
-          {!error ? (
-            <Modal
-              title="Congratulations , You have successfully subscribed this plan"
-              open={open}
-              closable={false}
-              centered
-              // onOk={handleOk}
-              confirmLoading={confirmLoading}
-              footer={[
-                <Button type="primary" onClick={handleOk}>
-                  Go to Login
-                </Button>,
-              ]}
-            >
-              {/* <p>{modalText}</p> */}
-            </Modal>
-          ) : (
-            <Modal
-              open={errorModal}
-              centered
-              title="Something went wrong!"
-              onOk={handleErrorOk}
-            >
-              <p>Please try again later</p>
-            </Modal>
-          )}
+    <div className={popup ? "plans plans--popup" : "page-container plans"}>
+      {!popup ? (
+        <PageHeader
+          icon={<CrownOutlined />}
+          title="Subscription Plans"
+          subtitle="Choose the plan that fits your trading workflow. Market data, the screener, news and your local watchlist stay free — an account is only needed to activate a paid plan."
+        />
+      ) : null}
 
-          <div className="plans-heading">
-            {" "}
-            {/* {`${isPopup ? "" : "Subscription Options & Pricing"}`} */}
-          </div>
-          <div
-            className={`${isPopup ? "price-main-div-popup" : "price-main-div"}`}
-          >
-            <div class="con-items ">
-              <div
-                class={`${
-                  isPopup ? "item item-popup item1-popup" : "item item1"
-                }`}
-              >
-                <div class="con-img">{/* <img src="1-3.png" alt=""> */}</div>
-                <header>
-                  <h3 className="plan-name">
-                    {PlansState.data.data[0].plan_name}
-                  </h3>
-                  <p>
-                    <b className="plan-cost-text">
-                      ${PlansState.data.data[0].plan_cost_in_usd} / Month
-                    </b>
-                  </p>
-                </header>
-                <ul>
-                  <li>
-                    <i class="bx bx-check"></i>
-                    <span className="plan-icon">
-                      {" "}
-                      <CheckCircleFilled style={{ color: "#5c47b0" }} />
-                    </span>{" "}
-                    You have access {""}
-                    {PlansState.data.data[0].perDayCoins} coins/day
-                  </li>
-                  <li>
-                    <i class="bx bx-check"></i>
-                    <span className="plan-icon">
-                      {" "}
-                      <CheckCircleFilled style={{ color: "#5c47b0" }} />
-                    </span>{" "}
-                    You are allowed to login {""}
-                    {PlansState.data.data[0].loginPerDay} times in a day
-                  </li>
-                  <li>
-                    <i class="bx bx-check"></i>
-                    <span className="plan-icon">
-                      {" "}
-                      <CheckCircleFilled style={{ color: "#5c47b0" }} />
-                    </span>{" "}
-                    Plan will be expired in {""}
-                    {PlansState.data.data[0].plan_duration_in_days} days
-                  </li>
-                  <li>
-                    <i class="bx bx-check"></i>
-                    <span className="plan-icon">
-                      {" "}
-                      <CheckCircleFilled style={{ color: "#5c47b0" }} />
-                    </span>{" "}
-                    You can choose this plan only upto {""}
-                    {PlansState.data.data[0].lifeTimeLimit} times for an email
-                    ID
-                  </li>
-                </ul>
-                <button
-                  onClick={() => {
-                    choosePlan(PlansState.data.data[0].id);
-                  }}
-                >
-                  Choose Plan
-                </button>
-              </div>
-              <div
-                class={`${
-                  isPopup ? "item color item-popup" : "item color"
-                } item2`}
-              >
-                <div class="con-img">{/* <img src="1-3.png" alt=""> */}</div>
-                <span class={`${isPopup ? "badge-popup" : "badge"}`}>
-                  Popular
-                </span>
-                <header>
-                  <h3>{PlansState.data.data[1].plan_name}</h3>
-                  <p>
-                    <b className="plan-cost-text">
-                      ${PlansState.data.data[1].plan_cost_in_usd} / Month
-                    </b>
-                  </p>
-                </header>
-                <ul>
-                  <li>
-                    <i class="bx bx-check"></i>
-                    <span className="plan-icon">
-                      {" "}
-                      <CheckCircleFilled style={{ color: "#fff" }} />
-                    </span>{" "}
-                    You have access {""}
-                    {PlansState.data.data[1].perDayCoins} coins/day
-                  </li>
-                  <li>
-                    <i class="bx bx-check"></i>
-                    <span className="plan-icon">
-                      {" "}
-                      <CheckCircleFilled style={{ color: "#fff" }} />
-                    </span>{" "}
-                    You are allowed to login {""}
-                    {PlansState.data.data[1].loginPerDay} times in a day
-                  </li>
-                  <li>
-                    <i class="bx bx-check"></i>
-                    <span className="plan-icon">
-                      {" "}
-                      <CheckCircleFilled style={{ color: "#fff" }} />
-                    </span>{" "}
-                    Plan will be expired in {""}
-                    {PlansState.data.data[1].plan_duration_in_days} days
-                  </li>
-                  <li>
-                    <i class="bx bx-check"></i>
-                    <span className="plan-icon">
-                      {" "}
-                      <CheckCircleFilled style={{ color: "#fff" }} />
-                    </span>{" "}
-                    You can choose this plan only upto {""}
-                    {PlansState.data.data[1].lifeTimeLimit} times for one email
-                    ID
-                  </li>
-                </ul>
-                <button
-                  class="border"
-                  onClick={() => {
-                    choosePlan(PlansState.data.data[1].id);
-                  }}
-                >
-                  Choose Plan
-                </button>
-              </div>
-
-              <div
-                class={`${
-                  isPopup ? "item item-popup item3-popup" : "item item3"
-                }`}
-              >
-                <div class="con-img"></div>
-                <header>
-                  <h3 className="plan-name">
-                    {PlansState.data.data[2].plan_name}
-                  </h3>
-                  <p>
-                    <b className="plan-cost-text">
-                      ${PlansState.data.data[2].plan_cost_in_usd} / Month
-                    </b>
-                  </p>
-                </header>
-                <ul>
-                  <li>
-                    <i class="bx bx-check"></i>
-                    <span className="plan-icon">
-                      {" "}
-                      <CheckCircleFilled style={{ color: "#5c47b0" }} />
-                    </span>{" "}
-                    You have access {""}
-                    {PlansState.data.data[2].perDayCoins} times in a day
-                  </li>
-                  <li>
-                    <i class="bx bx-check"></i>
-                    <span className="plan-icon">
-                      {" "}
-                      <CheckCircleFilled style={{ color: "#5c47b0" }} />
-                    </span>{" "}
-                    You are allowed to login {""}
-                    Unlimited times per day
-                  </li>
-                  <li>
-                    <i class="bx bx-check"></i>
-                    <span className="plan-icon">
-                      {" "}
-                      <CheckCircleFilled style={{ color: "#5c47b0" }} />
-                    </span>{" "}
-                    Plan will be expired in {""}
-                    {PlansState.data.data[2].plan_duration_in_days} days
-                  </li>
-                  <li>
-                    <i class="bx bx-check"></i>
-                    <span className="plan-icon">
-                      {" "}
-                      <CheckCircleFilled style={{ color: "#5c47b0" }} />
-                    </span>{" "}
-                    You can choose this plan any time with one email ID
-                  </li>
-                </ul>
-                <button
-                  onClick={() => {
-                    choosePlan(PlansState.data.data[2].id);
-                  }}
-                >
-                  Choose Plan
-                </button>
-              </div>
-
-              <div
-                class={`${
-                  isPopup ? "item item-popup item3-popup" : "item item3"
-                }`}
-              >
-                <div class="con-img"></div>
-                <header>
-                  <h3 className="plan-name">
-                    {PlansState.data.data[3].plan_name}
-                  </h3>
-                  <p>
-                    <b className="plan-cost-text">
-                      ${PlansState.data.data[3].plan_cost_in_usd} / Month
-                    </b>
-                  </p>
-                </header>
-                <ul>
-                  <li>
-                    <i class="bx bx-check"></i>
-                    <span className="plan-icon">
-                      {" "}
-                      <CheckCircleFilled style={{ color: "#5c47b0" }} />
-                    </span>{" "}
-                    You have access {""}
-                    to Unlimited coins/day
-                  </li>
-                  <li>
-                    <i class="bx bx-check"></i>
-                    <span className="plan-icon">
-                      {" "}
-                      <CheckCircleFilled style={{ color: "#5c47b0" }} />
-                    </span>{" "}
-                    You are allowed to login {""}
-                    Unlimited times per day
-                  </li>
-                  <li>
-                    <i class="bx bx-check"></i>
-                    <span className="plan-icon">
-                      {" "}
-                      <CheckCircleFilled style={{ color: "#5c47b0" }} />
-                    </span>{" "}
-                    Plan will be expired in {""}
-                    {PlansState.data.data[3].plan_duration_in_days} days
-                  </li>
-                  <li>
-                    <i class="bx bx-check"></i>
-                    <span className="plan-icon">
-                      {" "}
-                      <CheckCircleFilled style={{ color: "#5c47b0" }} />
-                    </span>{" "}
-                    You can choose this plan any time with one email ID
-                  </li>
-                </ul>
-                <button
-                  onClick={() => {
-                    choosePlan(PlansState.data.data[3].id);
-                  }}
-                >
-                  Choose Plan
-                </button>
-              </div>
+      {showSkeleton ? (
+        <div className="plans-grid" aria-hidden="true">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <div className="plan-card plan-card--skeleton" key={index}>
+              <span className="skeleton" style={{ width: 48, height: 48, borderRadius: "50%" }} />
+              <span className="skeleton" style={{ width: "45%", height: 20 }} />
+              <span className="skeleton" style={{ width: "60%", height: 34 }} />
+              <span className="skeleton" style={{ width: "100%", height: 12 }} />
+              <span className="skeleton" style={{ width: "90%", height: 12 }} />
+              <span className="skeleton" style={{ width: "100%", height: 44, borderRadius: 10 }} />
             </div>
-          </div>
-        </>
+          ))}
+        </div>
+      ) : error && plans.length === 0 ? (
+        <ErrorState title="Plans unavailable" message={error} onRetry={retry} />
+      ) : (
+        <div className="plans-grid">
+          {plans.map((plan, index) => {
+            const featured = index === 1;
+            const cost = toNumber(plan.plan_cost_in_usd);
+            const isSubmitting = submittingId === plan.id;
+            const planId = plan.id ?? `plan-${index}`;
+            return (
+              <article
+                key={planId}
+                className={`plan-card ${featured ? "plan-card--featured" : ""}`}
+              >
+                {featured ? <span className="plan-card__badge">Most popular</span> : null}
+
+                <div className="plan-card__head">
+                  <span className="plan-card__icon" aria-hidden="true">
+                    {PLAN_ICONS[index % PLAN_ICONS.length]}
+                  </span>
+                  <h3 className="plan-card__name">{plan.plan_name || `Plan ${index + 1}`}</h3>
+                  <p className="plan-card__price">
+                    <strong>{cost === 0 ? "Free" : cost === null ? "—" : `$${cost}`}</strong>
+                    {cost === 0 || cost === null ? null : <span> / month</span>}
+                  </p>
+                </div>
+
+                <ul className="plan-card__features">
+                  {buildFeatures(plan).map((feature) => (
+                    <li key={feature}>
+                      <CheckCircleFilled aria-hidden="true" />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <button
+                  type="button"
+                  className={`plan-card__cta ${featured ? "plan-card__cta--primary" : ""}`}
+                  onClick={() => choosePlan(plan)}
+                  disabled={submittingId !== null}
+                  aria-busy={isSubmitting}
+                >
+                  {isSubmitting ? "Activating…" : `Choose ${plan.plan_name || "plan"}`}
+                  {isSubmitting ? null : <ArrowRightOutlined aria-hidden="true" />}
+                </button>
+              </article>
+            );
+          })}
+        </div>
       )}
-    </>
+
+      <p className="plans__note">
+        You can keep using the dashboard, screener, news and watchlist without an account. Plans
+        are optional extras.
+      </p>
+
+      {/* Sign-in prompt for guests */}
+      <Modal
+        open={dialog?.type === "auth"}
+        onCancel={closeDialog}
+        centered
+        title="Sign in to choose a plan"
+        footer={[
+          <Button key="later" onClick={closeDialog}>
+            Keep exploring
+          </Button>,
+          <Button
+            key="signup"
+            type="primary"
+            icon={<UserAddOutlined />}
+            onClick={() => {
+              closeDialog();
+              router.push("/signup");
+            }}
+          >
+            Continue to sign up
+          </Button>,
+        ]}
+      >
+        <p className="modal-text">
+          {dialog?.plan?.plan_name ? `The ${dialog.plan.plan_name} plan` : "Subscription plans"} is
+          linked to a Crypto·Care account. Accounts are optional — you can keep using every market
+          view as a guest.
+        </p>
+      </Modal>
+
+      {/* Subscription success */}
+      <Modal
+        open={dialog?.type === "success"}
+        onCancel={closeDialog}
+        centered
+        title={
+          <span className="modal-title modal-title--success">
+            <CheckCircleFilled aria-hidden="true" /> Subscription confirmed!
+          </span>
+        }
+        footer={[
+          <Button key="stay" onClick={closeDialog}>
+            Stay on plans
+          </Button>,
+          <Button
+            key="dashboard"
+            type="primary"
+            onClick={() => {
+              closeDialog();
+              router.push("/dashboard");
+            }}
+          >
+            Go to dashboard
+          </Button>,
+        ]}
+      >
+        <p className="modal-text">
+          {dialog?.plan?.plan_name
+            ? `You're now subscribed to the ${dialog.plan.plan_name} plan.`
+            : "Your subscription is active."}{" "}
+          Thanks for supporting Crypto·Care — your dashboard keeps working exactly as before.
+        </p>
+      </Modal>
+
+      {/* Subscription failure */}
+      <Modal
+        open={dialog?.type === "error"}
+        onCancel={closeDialog}
+        centered
+        title={
+          <span className="modal-title modal-title--error">
+            <WarningOutlined aria-hidden="true" /> Couldn&apos;t activate your plan
+          </span>
+        }
+        footer={[
+          <Button key="close" onClick={closeDialog}>
+            Close
+          </Button>,
+          <Button
+            key="retry"
+            type="primary"
+            loading={submittingId !== null}
+            onClick={() => {
+              if (dialog?.plan) choosePlan(dialog.plan);
+            }}
+          >
+            Try again
+          </Button>,
+        ]}
+      >
+        <p className="modal-text">
+          {dialog?.message} The account service may be offline right now — the dashboard, screener,
+          news and your local watchlist keep working without an account.
+        </p>
+      </Modal>
+    </div>
   );
 };
+
 export default Plans;
